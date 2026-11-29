@@ -7,8 +7,13 @@ const confirmPaidBooking = async ({
   bookingId,
   paymentId,
   xenditInvoiceId,
+  xenditPaymentRequestId,
 }) => {
-  const confirmed = await confirmBooking({ bookingId, xenditInvoiceId });
+  const confirmed = await confirmBooking({
+    bookingId,
+    xenditInvoiceId,
+    xenditPaymentRequestId,
+  });
 
   // an earlier delivery already confirmed it, so skip the email
   if (!confirmed) return false;

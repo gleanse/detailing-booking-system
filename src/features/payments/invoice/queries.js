@@ -40,7 +40,11 @@ const createPayment = async ({ bookingId, amount, amountPaid }) => {
   return result.rows[0];
 };
 
-const confirmBooking = async ({ bookingId, xenditInvoiceId }) => {
+const confirmBooking = async ({
+  bookingId,
+  xenditInvoiceId,
+  xenditPaymentRequestId,
+}) => {
   const result = await pool.query(
     `
     UPDATE bookings
@@ -77,11 +81,12 @@ const confirmBooking = async ({ bookingId, xenditInvoiceId }) => {
     UPDATE payments
     SET
       status = 'paid',
-      xendit_invoice_id = $2,
+      xendit_invoice_id = COALESCE($2, xendit_invoice_id),
+      xendit_payment_request_id = COALESCE($3, xendit_payment_request_id),
       paid_at = NOW()
     WHERE booking_id = $1
   `,
-    [bookingId, xenditInvoiceId],
+    [bookingId, xenditInvoiceId, xenditPaymentRequestId],
   );
 
   await pool.query(
