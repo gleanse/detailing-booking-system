@@ -52,7 +52,7 @@ const createInvoice = async (req, res) => {
       if (existing.status === 'unpaid' && existing.within_window) {
         return res.json({
           success: true,
-          invoiceUrl: existing.invoice_url,
+          invoiceUrl: existing.checkout_url,
           paymentId: existing.id,
           reused: true,
         });

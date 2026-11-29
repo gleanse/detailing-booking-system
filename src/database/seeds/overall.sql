@@ -155,7 +155,7 @@ BEGIN
     );
   ELSE
     INSERT INTO payments (
-      booking_id, xendit_invoice_id, invoice_url, amount, amount_paid,
+      booking_id, xendit_invoice_id, checkout_url, amount, amount_paid,
       remaining_balance, is_fully_paid, status, paid_at, created_at
     ) VALUES (
       v_id, v_invoice, 'https://checkout.xendit.co/web/' || v_invoice,

@@ -102,7 +102,7 @@ const holdOf = async (bookingId) =>
 const paymentsOf = async (bookingId) =>
   (
     await pool.query(
-      `SELECT id, invoice_url, xendit_invoice_id FROM payments WHERE booking_id = $1 ORDER BY created_at`,
+      `SELECT id, checkout_url, xendit_invoice_id FROM payments WHERE booking_id = $1 ORDER BY created_at`,
       [bookingId],
     )
   ).rows;
@@ -145,7 +145,7 @@ const check = (name, ok, detail = '') => {
   );
   check(
     'T2 first press saves the invoice url and invoice id',
-    rows[0].invoice_url === 'https://checkout.test/1' &&
+    rows[0].checkout_url === 'https://checkout.test/1' &&
       rows[0].xendit_invoice_id === 'inv_test_1',
   );
   check('T2 first press extends the hold to 16 minutes', hold.rows[0].extended);
@@ -204,7 +204,7 @@ const check = (name, ok, detail = '') => {
   check(
     'T2 the retry saved its invoice url on the new payment row',
     rows.length === 2 &&
-      rows.filter((r) => r.invoice_url === 'https://checkout.test/2').length ===
+      rows.filter((r) => r.checkout_url === 'https://checkout.test/2').length ===
         1,
     `${rows.length} payment rows`,
   );
