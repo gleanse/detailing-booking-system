@@ -1,31 +1,33 @@
 const { getPaymentsByBooking } = require('./queries');
 const { confirmPaidBooking } = require('./confirm');
-const { lookupInvoices, expireInvoice } = require('./xendit-lookup');
+const { expireInvoice } = require('./xendit-lookup');
+const { readPayment, confirmIds } = require('../lookup');
 
-const isPaid = (found) =>
-  found.invoice.status === 'PAID' || found.invoice.status === 'SETTLED';
-const isPending = (found) => found.invoice.status === 'PENDING';
-const isExpired = (found) => found.invoice.status === 'EXPIRED';
+const isPaid = (found) => found.entry.status === 'paid';
+const isDead = (found) => found.entry.status === 'dead';
 
-// reads every invoice of the booking and throws when xendit does not answer
-const readInvoices = async (payments) => {
+// only invoices can be expired from here, an e-wallet checkout has to run out by itself
+const isPendingInvoice = (found) =>
+  found.entry.kind === 'invoice' && found.entry.raw === 'PENDING';
+
+// reads every xendit object of the booking and throws when xendit does not answer
+const readAll = async (payments) => {
   const found = [];
   for (const payment of payments) {
-    const invoices = await lookupInvoices(payment.id);
-    for (const invoice of invoices || []) {
-      found.push({ paymentId: payment.id, invoice });
+    for (const entry of await readPayment(payment)) {
+      found.push({ paymentId: payment.id, entry });
     }
   }
   return found;
 };
 
 const expirePending = async (found) => {
-  for (const { invoice } of found.filter(isPending)) {
+  for (const { entry } of found.filter(isPendingInvoice)) {
     try {
-      await expireInvoice(invoice.id);
+      await expireInvoice(entry.id);
     } catch (error) {
       // the next read shows whether it is still open or was paid a moment ago
-      console.error('[CANCEL] expire failed:', invoice.id, error.message);
+      console.error('[CANCEL] expire failed:', entry.id, error.message);
     }
   }
 };
@@ -36,10 +38,10 @@ const cancelHeldBooking = async (bookingId) => {
 
   let found;
   try {
-    found = await readInvoices(payments);
-    if (!found.some(isPaid) && found.some(isPending)) {
+    found = await readAll(payments);
+    if (!found.some(isPaid) && found.some(isPendingInvoice)) {
       await expirePending(found);
-      found = await readInvoices(payments);
+      found = await readAll(payments);
     }
   } catch (error) {
     console.error('[CANCEL] xendit not answering:', error.message);
@@ -51,13 +53,13 @@ const cancelHeldBooking = async (bookingId) => {
     await confirmPaidBooking({
       bookingId,
       paymentId: paid.paymentId,
-      xenditInvoiceId: paid.invoice.id,
+      ...confirmIds(paid.entry),
     });
     return { outcome: 'confirmed', paymentId: paid.paymentId };
   }
 
   // anything that is not expired may still take a payment, so the booking stays
-  if (!found.every(isExpired)) return { outcome: 'refused' };
+  if (!found.every(isDead)) return { outcome: 'refused' };
 
   return { outcome: 'released' };
 };

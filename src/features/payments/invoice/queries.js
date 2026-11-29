@@ -100,7 +100,7 @@ const confirmBooking = async ({
 
 const getPaymentsByBooking = async (bookingId) => {
   const result = await pool.query(
-    'SELECT id FROM payments WHERE booking_id = $1',
+    'SELECT id, payment_method FROM payments WHERE booking_id = $1',
     [bookingId],
   );
   return result.rows;

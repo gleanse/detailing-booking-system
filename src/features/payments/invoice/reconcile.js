@@ -1,4 +1,4 @@
-const { lookupInvoices } = require('./xendit-lookup');
+const { readPayment, confirmIds } = require('../lookup');
 const {
   getHeldBookingsWithPayments,
   expireHeldBooking,
@@ -16,9 +16,9 @@ const reconcileBooking = async (booking, onExpired) => {
   let sawInvoice = false;
 
   for (const payment of payments) {
-    let invoices;
+    let entries;
     try {
-      invoices = await lookupInvoices(payment.id);
+      entries = await readPayment(payment);
     } catch (error) {
       // a failed lookup is unknown, never expired
       console.error('[RECONCILE] lookup failed:', payment.id, error.message);
@@ -26,23 +26,22 @@ const reconcileBooking = async (booking, onExpired) => {
       continue;
     }
 
-    const list = invoices || [];
-    const hit = list.find((i) => i.status === 'PAID' || i.status === 'SETTLED');
+    const hit = entries.find((entry) => entry.status === 'paid');
     if (hit) {
-      paid = { paymentId: payment.id, invoiceId: hit.id };
+      paid = { paymentId: payment.id, entry: hit };
       break;
     }
 
-    // an empty list means no invoice was ever created for this payment
-    if (list.length > 0) sawInvoice = true;
-    if (!list.every((i) => i.status === 'EXPIRED')) allExpired = false;
+    // no entries means nothing was ever created at xendit for this payment
+    if (entries.length > 0) sawInvoice = true;
+    if (!entries.every((entry) => entry.status === 'dead')) allExpired = false;
   }
 
   if (paid) {
     await confirmPaidBooking({
       bookingId,
       paymentId: paid.paymentId,
-      xenditInvoiceId: paid.invoiceId,
+      ...confirmIds(paid.entry),
     });
     return 'confirmed';
   }
