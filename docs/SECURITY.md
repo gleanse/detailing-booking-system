@@ -61,7 +61,7 @@ Each protection has a title that names the kind of security, then what it protec
 
 - **Protects against:** a hold ending while the customer is still paying, and a dead hold blocking a date.
 - **How it works:** a new hold lasts 10 minutes, pressing pay extends it to 16, and the Xendit invoice lasts 15, so the hold always outlives the invoice.
-- **Where:** `bookings/queries.js`, `bookings/controller.js`
+- **Where:** `bookings/queries.js`, `payments/invoice/queries.js`, `payments/invoice/controller.js`
 - **Known trade-offs:** none known.
 
 ### Resource limiting - hold caps
@@ -103,21 +103,21 @@ Each protection has a title that names the kind of security, then what it protec
 
 - **Protects against:** fake payment notices.
 - **How it works:** the invoice webhook requires the `x-callback-token` header and answers 401 otherwise. It refuses all requests if the token is not configured.
-- **Where:** `bookings/controller.js` (`handleWebhook`)
+- **Where:** `payments/invoice/controller.js` (`handleWebhook`)
 - **Known trade-offs:** none known.
 
 ### Idempotency - repeated webhooks
 
 - **Protects against:** double confirmation and duplicate emails when Xendit repeats a notice.
 - **How it works:** a repeated paid notice confirms once and sends one email, even when sent simultaneously.
-- **Where:** `bookings/confirm.js`
+- **Where:** `payments/invoice/confirm.js`
 - **Known trade-offs:** none known.
 
 ### Payment reconciliation - holds freed only on Xendit's word
 
 - **Protects against:** freeing a date that a customer has paid for.
 - **How it works:** the expiry cron and release both skip a booking that has a payment row. A reconcile job asks Xendit and frees the booking only when every invoice is expired.
-- **Where:** `bookings/reconcile.js`, `bookings/queries.js`
+- **Where:** `payments/invoice/reconcile.js`, `bookings/queries.js`
 - **Known trade-offs:**
   - A held booking with a payment row stays held until the reconcile job gets an answer from Xendit.
     - Why accepted: freeing a date without knowing the payment state risks losing a paid booking.
@@ -126,7 +126,7 @@ Each protection has a title that names the kind of security, then what it protec
 
 - **Protects against:** cancelling a booking while a payment is in flight.
 - **How it works:** cancel reads the invoices, expires pending ones, confirms the booking if one was paid, and refuses when Xendit cannot be reached.
-- **Where:** `bookings/cancel.js`
+- **Where:** `payments/invoice/cancel.js`
 - **Known trade-offs:**
   - Cancel is unavailable while Xendit cannot be reached.
     - Why accepted: cancelling without knowing the payment state risks losing a paid booking.
@@ -135,14 +135,14 @@ Each protection has a title that names the kind of security, then what it protec
 
 - **Protects against:** two invoices and two payment rows from a double click.
 - **How it works:** the same checkout link is returned, with one payment row.
-- **Where:** `bookings/controller.js` (`createInvoice`)
+- **Where:** `payments/invoice/controller.js` (`createInvoice`)
 - **Known trade-offs:** none known.
 
 ### Payment record integrity - a paid customer is never lost
 
 - **Protects against:** losing a booking that was paid, even if it had expired.
 - **How it works:** a paid notice confirms the booking even if it had expired. Paid, failed and refunded payment records are never purged.
-- **Where:** `bookings/confirm.js`, `bookings/purge.js`
+- **Where:** `payments/invoice/confirm.js`, `bookings/purge.js`
 - **Known trade-offs:**
   - A late paid notice confirms the booking without rechecking capacity, so a date can rarely go over its limit.
     - Why accepted: refusing a customer who already paid is worse, and the shop can handle one extra job.
