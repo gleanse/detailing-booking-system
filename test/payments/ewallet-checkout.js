@@ -267,6 +267,9 @@ const check = (name, ok, detail = '') => {
       call.paymentMethod.ewallet.channelCode === 'GCASH' &&
       call.paymentMethod.ewallet.channelProperties.successReturnUrl.endsWith(
         `/booking/success?external_id=${rows[0].id}`,
+      ) &&
+      call.paymentMethod.ewallet.channelProperties.cancelReturnUrl.endsWith(
+        '/booking/failed',
       ),
     `amount ${call.amount}, channel ${call.paymentMethod.ewallet.channelCode}`,
   );
@@ -337,7 +340,9 @@ const check = (name, ok, detail = '') => {
   check(
     'EW2 and xendit is asked on the maya channel',
     xendit.created.length === before + 1 &&
-      xendit.created[before].paymentMethod.ewallet.channelCode === 'PAYMAYA',
+      xendit.created[before].paymentMethod.ewallet.channelCode === 'PAYMAYA' &&
+      !!xendit.created[before].paymentMethod.ewallet.channelProperties
+        .cancelReturnUrl,
   );
 
   // the same method after a dead checkout also starts fresh, never reuses a dead page

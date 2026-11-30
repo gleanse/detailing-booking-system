@@ -28,6 +28,7 @@ const createEwalletRequest = async ({ paymentId, amount, method }) => {
             channelProperties: {
               successReturnUrl: `${process.env.APP_URL}/booking/success?external_id=${paymentId}`,
               failureReturnUrl: `${process.env.APP_URL}/booking/failed`,
+              cancelReturnUrl: `${process.env.APP_URL}/booking/failed`,
             },
           },
         },
