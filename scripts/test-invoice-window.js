@@ -9,7 +9,7 @@ const source = fs.readFileSync(
 );
 
 const queries = fs.readFileSync(
-  path.join(__dirname, '../src/features/payments/invoice/queries.js'),
+  path.join(__dirname, '../src/features/payments/queries.js'),
   'utf8',
 );
 

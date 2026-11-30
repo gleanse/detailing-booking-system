@@ -444,6 +444,17 @@ const check = (name, ok, detail = '') => {
     `answered ${res.code}`,
   );
 
+  // a payment row whose creation was abandoned never blocks a retry
+  b = await newBooking(serviceId, availabilityId);
+  await insertPayment(b, { method: 'gcash', ageMinutes: 1 });
+  res = await press(b, 'gcash');
+  rows = await rowsOf(b);
+  check(
+    'EW2 abandoned payment with no url: a retry starts a new payment',
+    res.code === 200 && rows.length === 2 && rows[1].status === 'unpaid',
+    `answered ${res.code}, ${rows.length} payment rows`,
+  );
+
   // after the payment window a new attempt is refused
   b = await newBooking(serviceId, availabilityId);
   await insertPayment(b, {

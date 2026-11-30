@@ -8,10 +8,12 @@ const {
   createPayment,
   getInvoicedPayment,
   saveInvoiceOnPayment,
-  getLockedBookingForInvoice,
+} = require('./queries');
+const {
+  getLockedBookingForPayment,
   extendHoldForPayment,
   getPaymentById,
-} = require('./queries');
+} = require('../queries');
 
 const createInvoice = async (req, res) => {
   try {
@@ -28,7 +30,7 @@ const createInvoice = async (req, res) => {
     }
 
     // get booking details
-    const booking = await getLockedBookingForInvoice(bookingId);
+    const booking = await getLockedBookingForPayment(bookingId);
 
     if (!booking) {
       return res.status(404).json({

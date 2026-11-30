@@ -4,12 +4,13 @@ const {
   lookupEwalletRequests,
 } = require('./xendit');
 const { saveEwalletRequest } = require('./queries');
-const { startPaymentAttempt, markPaymentFailed } = require('../queries');
 const {
-  getLockedBookingForInvoice,
+  startPaymentAttempt,
+  markPaymentFailed,
+  getLockedBookingForPayment,
   extendHoldForPayment,
   getPaymentById,
-} = require('../invoice/queries');
+} = require('../queries');
 const { confirmPaidBooking } = require('../invoice/confirm');
 const { cancelHeldBooking } = require('../invoice/cancel');
 const {
@@ -105,7 +106,7 @@ const createEwalletPayment = async (req, res) => {
       return res.status(403).json(notAllowed);
     }
 
-    const booking = await getLockedBookingForInvoice(bookingId);
+    const booking = await getLockedBookingForPayment(bookingId);
 
     if (!booking) {
       return res.status(404).json({
