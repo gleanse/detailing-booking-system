@@ -72,25 +72,26 @@ function loadSession() {
   }
 }
 
-function saveInvoice(invoiceUrl, paymentId) {
+function saveCheckout(url, paymentId, method) {
   sessionStorage.setItem(
     INVOICE_KEY,
     JSON.stringify({
       bookingId: state.bookingId,
-      invoiceUrl,
+      invoiceUrl: url,
       paymentId,
+      method,
       at: Date.now(),
     }),
   );
 }
 
-// the saved link only counts for this booking and while the invoice is still open
-function getSavedInvoice() {
+// the saved link only counts for this booking and while the checkout is still open
+function getSavedCheckout() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(INVOICE_KEY));
     if (!saved || saved.bookingId !== state.bookingId) return null;
     if (Date.now() - saved.at > INVOICE_REUSE_MS) return null;
-    return saved.invoiceUrl;
+    return { url: saved.invoiceUrl, method: saved.method || 'invoice' };
   } catch {
     return null;
   }
@@ -1381,18 +1382,36 @@ document.getElementById('btn-step4-back').addEventListener('click', () => {
 const estimateCheck = document.getElementById('estimate-check');
 const payBtn = document.getElementById('btn-pay');
 
-// once a checkout link exists the customer continues it and needs no checkbox
+const methodRadios = [
+  ...document.querySelectorAll('input[name="payment-method"]'),
+];
+const selectedMethod = () =>
+  methodRadios.find((radio) => radio.checked)?.value || null;
+
+// once a checkout link exists the customer continues it with the same method and needs no checkbox
 function updatePayButton() {
-  const resuming = Boolean(getSavedInvoice());
+  const saved = getSavedCheckout();
+  const resuming = Boolean(saved);
+  if (resuming) {
+    methodRadios.forEach((radio) => {
+      radio.checked = radio.value === saved.method;
+    });
+  }
+  methodRadios.forEach((radio) => {
+    radio.disabled = resuming;
+  });
   estimateCheck.closest('label').classList.toggle('hidden', resuming);
   payBtn.innerHTML = resuming
     ? '<i class="ph ph-arrow-right"></i> Continue Payment'
     : '<i class="ph ph-lock"></i> Proceed to Payment';
-  payBtn.disabled = !resuming && !estimateCheck.checked;
+  payBtn.disabled = !resuming && !(selectedMethod() && estimateCheck.checked);
   payBtn.classList.toggle('opacity-50', payBtn.disabled);
 }
 
 estimateCheck.addEventListener('change', updatePayButton);
+methodRadios.forEach((radio) =>
+  radio.addEventListener('change', updatePayButton),
+);
 
 // the phone brings the page back as it was when returning from checkout, so reload to check the booking again
 window.addEventListener('pageshow', (event) => {
@@ -1400,12 +1419,13 @@ window.addEventListener('pageshow', (event) => {
 });
 
 document.getElementById('btn-pay').addEventListener('click', async () => {
-  const savedInvoice = getSavedInvoice();
-  if (savedInvoice) {
-    window.location.href = savedInvoice;
+  const saved = getSavedCheckout();
+  if (saved) {
+    window.location.href = saved.url;
     return;
   }
-  if (!estimateCheck.checked) return;
+  const method = selectedMethod();
+  if (!method || !estimateCheck.checked) return;
   const btn = document.getElementById('btn-pay');
 
   btn.disabled = true;
@@ -1414,14 +1434,18 @@ document.getElementById('btn-pay').addEventListener('click', async () => {
   let res;
   let json;
   try {
-    res = await fetch('/api/booking/pay', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        bookingId: state.bookingId,
-        bookingToken: state.bookingToken,
-      }),
-    });
+    res = await fetch(
+      method === 'invoice' ? '/api/booking/pay' : '/api/payments/ewallet',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId: state.bookingId,
+          bookingToken: state.bookingToken,
+          method,
+        }),
+      },
+    );
     json = await res.json();
   } catch {
     updatePayButton();
@@ -1435,26 +1459,45 @@ document.getElementById('btn-pay').addEventListener('click', async () => {
     return;
   }
 
+  if (json.success && json.paid) {
+    clearSession();
+    window.location.replace(`/booking/success?external_id=${json.paymentId}`);
+    return;
+  }
+
   if (json.success) {
-    saveInvoice(json.invoiceUrl, json.paymentId);
+    const checkoutUrl = json.invoiceUrl || json.redirectUrl;
+    saveCheckout(checkoutUrl, json.paymentId, method);
     if (json.reused) {
       showModal(
         'Payment Page Still Open',
         'Your payment page is still open. We will take you back to it.',
         () => {
-          window.location.href = json.invoiceUrl;
+          window.location.href = checkoutUrl;
         },
         'Continue',
         true,
       );
       return;
     }
-    window.location.href = json.invoiceUrl;
+    window.location.href = checkoutUrl;
     return;
   }
 
   updatePayButton();
-  if (res.status === 409) {
+  if (json.reason === 'continue') {
+    showModal(
+      'Payment In Progress',
+      json.message,
+      () => {
+        window.location.href = json.continueUrl;
+      },
+      'Continue payment',
+      true,
+    );
+    return;
+  }
+  if (json.reason === 'ended') {
     showModal(
       'Payment Window Ended',
       json.message,
