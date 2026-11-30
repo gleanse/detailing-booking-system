@@ -4,16 +4,14 @@ const {
   hasValidBookingToken,
   notAllowed,
 } = require('../../bookings/booking-token');
+const { saveInvoiceOnPayment } = require('./queries');
 const {
-  createPayment,
-  getInvoicedPayment,
-  saveInvoiceOnPayment,
-} = require('./queries');
-const {
+  markPaymentFailed,
   getLockedBookingForPayment,
   extendHoldForPayment,
   getPaymentById,
 } = require('../queries');
+const { runCheckout, blockedResponse } = require('../checkout');
 
 const createInvoice = async (req, res) => {
   try {
@@ -48,45 +46,57 @@ const createInvoice = async (req, res) => {
     );
     const email = booking.guest_email || booking.user_email;
 
-    // a second press inside the window gets the same checkout, after it the payment window is over
-    const existing = await getInvoicedPayment(bookingId);
-    if (existing) {
-      if (existing.status === 'unpaid' && existing.within_window) {
-        return res.json({
-          success: true,
-          invoiceUrl: existing.checkout_url,
-          paymentId: existing.id,
-          reused: true,
-        });
-      }
-      return res.status(409).json({
-        success: false,
-        message: 'Your payment window has ended. Please start a new booking.',
-      });
-    }
-
-    // create payment record
-    const payment = await createPayment({
+    const result = await runCheckout({
       bookingId,
+      method: 'invoice',
       amount: totalPrice,
       amountPaid,
     });
 
-    // create xendit invoice
-    const invoice = await xenditInvoiceClient.createInvoice({
-      data: {
-        externalId: payment.id,
-        amount: amountPaid,
-        payerEmail: email,
-        description: `${booking.service_name} - ${
-          booking.variant_name || 'Standard'
-        } (Down Payment)`,
-        successRedirectUrl: `${process.env.APP_URL}/booking/success?external_id=${payment.id}`,
-        failureRedirectUrl: `${process.env.APP_URL}/booking/failed`,
-        currency: 'PHP',
-        invoiceDuration: 900,
-      },
-    });
+    if (result.outcome === 'paid') {
+      return res.json({
+        success: true,
+        paid: true,
+        paymentId: result.payment.id,
+      });
+    }
+
+    if (result.outcome === 'reuse') {
+      return res.json({
+        success: true,
+        invoiceUrl: result.payment.checkout_url,
+        paymentId: result.payment.id,
+        reused: true,
+      });
+    }
+
+    if (result.outcome !== 'created') {
+      const blocked = blockedResponse(result);
+      return res.status(blocked.status).json(blocked.body);
+    }
+
+    const payment = result.payment;
+
+    let invoice;
+    try {
+      invoice = await xenditInvoiceClient.createInvoice({
+        data: {
+          externalId: payment.id,
+          amount: amountPaid,
+          payerEmail: email,
+          description: `${booking.service_name} - ${
+            booking.variant_name || 'Standard'
+          } (Down Payment)`,
+          successRedirectUrl: `${process.env.APP_URL}/booking/success?external_id=${payment.id}`,
+          failureRedirectUrl: `${process.env.APP_URL}/booking/failed`,
+          currency: 'PHP',
+          invoiceDuration: 900,
+        },
+      });
+    } catch (error) {
+      await markPaymentFailed(payment.id);
+      throw error;
+    }
 
     await saveInvoiceOnPayment({
       paymentId: payment.id,
@@ -104,7 +114,10 @@ const createInvoice = async (req, res) => {
     });
   } catch (error) {
     console.error('Create invoice error:', error);
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: 'Could not start your payment. Please try again.',
+    });
   }
 };
 

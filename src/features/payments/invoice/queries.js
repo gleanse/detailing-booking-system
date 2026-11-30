@@ -1,21 +1,6 @@
 const pool = require('../../../config/database');
 const { saveBookingQr } = require('../../../shared/utils/qr');
 
-const getInvoicedPayment = async (bookingId) => {
-  const result = await pool.query(
-    `
-    SELECT id, status, checkout_url,
-           (created_at > NOW() - INTERVAL '14 minutes') AS within_window
-    FROM payments
-    WHERE booking_id = $1 AND checkout_url IS NOT NULL
-    ORDER BY created_at DESC
-    LIMIT 1
-  `,
-    [bookingId],
-  );
-  return result.rows[0] || null;
-};
-
 const saveInvoiceOnPayment = async ({ paymentId, invoiceId, invoiceUrl }) => {
   await pool.query(
     `UPDATE payments SET xendit_invoice_id = $2, checkout_url = $3 WHERE id = $1`,
@@ -107,7 +92,6 @@ const getPaymentsByBooking = async (bookingId) => {
 };
 
 module.exports = {
-  getInvoicedPayment,
   saveInvoiceOnPayment,
   createPayment,
   confirmBooking,

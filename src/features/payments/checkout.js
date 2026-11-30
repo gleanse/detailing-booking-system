@@ -12,6 +12,11 @@ const resolveOpenPayment = async (bookingId, payment, method) => {
   // no checkout link yet means another request is still creating it
   if (!payment.checkout_url) return { action: 'starting' };
 
+  // pressing invoice again gives back the same link, nothing is cancelled
+  if (payment.payment_method === 'invoice' && method === 'invoice') {
+    return { action: 'reuse' };
+  }
+
   if (payment.payment_method === 'invoice') {
     const settled = await cancelHeldBooking(bookingId);
     if (settled.outcome === 'confirmed') return { action: 'paid' };
@@ -76,6 +81,7 @@ const blockedResponse = ({ outcome, payment }) => {
       status: 409,
       body: {
         success: false,
+        reason: 'ended',
         message: 'Your payment window has ended. Please start a new booking.',
       },
     };
@@ -88,6 +94,7 @@ const blockedResponse = ({ outcome, payment }) => {
       body: {
         success: false,
         message: `You have a ${label} payment in progress. Continue it, or wait for it to expire before choosing another method.`,
+        reason: 'continue',
         continueUrl: payment.checkout_url,
         paymentId: payment.id,
       },
@@ -103,6 +110,7 @@ const blockedResponse = ({ outcome, payment }) => {
     status: 409,
     body: {
       success: false,
+      reason: outcome,
       message:
         messages[outcome] ||
         'Your payment could not be started. Please try again.',

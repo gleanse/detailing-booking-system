@@ -2,7 +2,7 @@
 // pressing pay twice gives the same checkout, one payment row and an unchanged hold
 // the first press saves the invoice and extends the hold
 // a press after the payment window is refused and creates nothing
-// a payment row with no invoice url never blocks a retry
+// a payment row with no invoice url holds the booking for 30 seconds, then never blocks a retry
 // runs the real createInvoice handler against a local database, xendit email and redis are replaced by stubs
 require('dotenv').config();
 
@@ -189,9 +189,21 @@ const check = (name, ok, detail = '') => {
     `${xendit.calls} invoices, ${rows.length} payment rows`,
   );
 
-  // a payment row without an invoice url does not block a retry
+  // a payment row without an invoice url holds the booking for 30 seconds, then stops blocking
   const b2 = await newBooking(serviceId, availabilityId);
   await createPayment({ bookingId: b2.id, amount: 100, amountPaid: 50 });
+  const fresh = await press(b2.id);
+  rows = await paymentsOf(b2.id);
+  check(
+    'T2 a payment that is still starting answers 409 and creates nothing',
+    fresh.code === 409 && rows.length === 1 && xendit.calls === 1,
+    `answered ${fresh.code}, ${xendit.calls} invoices, ${rows.length} payment rows`,
+  );
+
+  await pool.query(
+    `UPDATE payments SET created_at = NOW() - INTERVAL '1 minute' WHERE booking_id = $1`,
+    [b2.id],
+  );
   const retry = await press(b2.id);
   rows = await paymentsOf(b2.id);
   check(
@@ -204,8 +216,8 @@ const check = (name, ok, detail = '') => {
   check(
     'T2 the retry saved its invoice url on the new payment row',
     rows.length === 2 &&
-      rows.filter((r) => r.checkout_url === 'https://checkout.test/2').length ===
-        1,
+      rows.filter((r) => r.checkout_url === 'https://checkout.test/2')
+        .length === 1,
     `${rows.length} payment rows`,
   );
 

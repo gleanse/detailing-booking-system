@@ -61,7 +61,7 @@ Each protection has a title that names the kind of security, then what it protec
 
 - **Protects against:** a hold ending while the customer is still paying, and a dead hold blocking a date.
 - **How it works:** a new hold lasts 10 minutes, pressing pay extends it to 16, and the Xendit invoice lasts 15, so the hold always outlives the invoice.
-- **Where:** `bookings/queries.js`, `payments/queries.js`, `payments/invoice/controller.js`
+- **Where:** `bookings/queries.js`, `payments/queries.js`, `payments/checkout.js`, `payments/invoice/controller.js`
 - **Known trade-offs:** none known.
 
 ### Resource limiting - hold caps
@@ -135,7 +135,7 @@ Each protection has a title that names the kind of security, then what it protec
 
 - **Protects against:** two invoices and two payment rows from a double click.
 - **How it works:** the same checkout link is returned, with one payment row.
-- **Where:** `payments/invoice/controller.js` (`createInvoice`)
+- **Where:** `payments/invoice/controller.js` (`createInvoice`), `payments/checkout.js`
 - **Known trade-offs:** none known.
 
 ### Payment record integrity - a paid customer is never lost
