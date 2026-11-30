@@ -17,7 +17,8 @@
     <div class="max-w-6xl mx-auto px-5 sm:px-6">
       <div class="flex items-center justify-between h-16">
         <a href="/" class="flex items-center gap-2.5" aria-label="Herco Detailing Garage home">
-          <img src="/Images/herco-logo.jpeg" alt="" width="40" height="40" class="size-10 shrink-0 rounded-lg object-cover">
+          <img src="/Images/herco-logo.jpeg" alt="" width="40" height="40"
+            class="size-10 shrink-0 rounded-lg object-cover">
           <span class="flex flex-col leading-none">
             <span class="font-heading text-2xl font-extrabold tracking-wider text-white">HERCO</span>
             <span class="text-xs text-white/50 mt-0.5">Detailing Garage</span>
@@ -25,10 +26,14 @@
         </a>
 
         <nav class="hidden md:flex items-center gap-8">
-          <a href="/services" class="nav-link text-sm text-white/60 hover:text-white transition-colors duration-200">Services</a>
-          <a href="/#about" class="nav-link text-sm text-white/60 hover:text-white transition-colors duration-200">About</a>
-          <a href="/track" class="nav-link text-sm text-white/60 hover:text-white transition-colors duration-200">Track booking</a>
-          <a href="/customer/login" class="nav-link text-sm text-white/60 hover:text-white transition-colors duration-200">Sign in</a>
+          <a href="/services"
+            class="nav-link text-sm text-white/60 hover:text-white transition-colors duration-200">Services</a>
+          <a href="/#about"
+            class="nav-link text-sm text-white/60 hover:text-white transition-colors duration-200">About</a>
+          <a href="/track" class="nav-link text-sm text-white/60 hover:text-white transition-colors duration-200">Track
+            booking</a>
+          <a href="/customer/login"
+            class="nav-link text-sm text-white/60 hover:text-white transition-colors duration-200">Sign in</a>
         </nav>
 
         <a href="/services"
@@ -37,7 +42,8 @@
           Book now
         </a>
 
-        <button id="menu-toggle" class="md:hidden size-11 -mr-2 flex flex-col items-center justify-center gap-1.25 cursor-pointer"
+        <button id="menu-toggle"
+          class="md:hidden size-11 -mr-2 flex flex-col items-center justify-center gap-1.25 cursor-pointer"
           aria-label="Open menu" aria-controls="mobile-menu">
           <span class="w-5 h-px bg-white/70" id="bar1"></span>
           <span class="w-5 h-px bg-white/70" id="bar2"></span>
@@ -48,12 +54,18 @@
 
     <div id="mobile-menu" class="md:hidden border-t border-white/10 bg-ink-900">
       <div class="max-w-6xl mx-auto px-5 py-3 flex flex-col">
-        <a href="/services" class="py-4 text-base text-white/70 hover:text-white border-b border-white/5 transition-colors">Services</a>
-        <a href="/#about" class="py-4 text-base text-white/70 hover:text-white border-b border-white/5 transition-colors">About</a>
-        <a href="/track" class="py-4 text-base text-white/70 hover:text-white border-b border-white/5 transition-colors">Track booking</a>
-        <a href="/customer/login" class="py-4 text-base text-white/70 hover:text-white border-b border-white/5 transition-colors">Sign in</a>
         <a href="/services"
-          class="mt-3 flex h-12 items-center justify-center rounded-xl bg-red-600 hover:bg-red-700 text-base font-semibold text-white shadow-glow-sm transition-colors">Book now</a>
+          class="py-4 text-base text-white/70 hover:text-white border-b border-white/5 transition-colors">Services</a>
+        <a href="/#about"
+          class="py-4 text-base text-white/70 hover:text-white border-b border-white/5 transition-colors">About</a>
+        <a href="/track"
+          class="py-4 text-base text-white/70 hover:text-white border-b border-white/5 transition-colors">Track
+          booking</a>
+        <a href="/customer/login"
+          class="py-4 text-base text-white/70 hover:text-white border-b border-white/5 transition-colors">Sign in</a>
+        <a href="/services"
+          class="mt-3 flex h-12 items-center justify-center rounded-xl bg-red-600 hover:bg-red-700 text-base font-semibold text-white shadow-glow-sm transition-colors">Book
+          now</a>
       </div>
     </div>
   </header>
@@ -110,8 +122,9 @@
             <i class="ph ph-arrows-clockwise text-white/50 text-sm"></i>
           </div>
           <div>
-            <p class="text-sm font-medium text-white">Try again</p>
-            <p class="text-xs text-white/40 mt-0.5">Go back to services and start a new booking. The process only takes
+            <p id="retry-title" class="text-sm font-medium text-white">Try again</p>
+            <p id="retry-text" class="text-xs text-white/40 mt-0.5">Go back to services and start a new booking. The
+              process only takes
               a few minutes.</p>
           </div>
         </div>
@@ -120,10 +133,10 @@
 
     <!-- Actions -->
     <div class="flex flex-col gap-3 w-full">
-      <a href="/services"
+      <a id="retry-button" href="/services"
         class="book-now-btn cursor-pointer w-full bg-red-600 hover:bg-red-700 active:scale-95 text-white font-semibold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2">
         <i class="ph ph-arrows-clockwise"></i>
-        Try Again
+        <span id="retry-label">Try Again</span>
       </a>
       <a href="/"
         class="cursor-pointer w-full border border-white/10 hover:border-white/30 text-white/60 hover:text-white font-semibold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2">
@@ -168,6 +181,28 @@
     }
 
     pointHomeButtonToAccount();
+
+    // a booking held in this tab can be continued instead of starting over
+    function pointRetryToHeldBooking() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('hrc_booking_state'));
+        if (!saved || !saved.bookingId) return;
+        if (!/^[\w-]+$/.test(String(saved.serviceId))) return;
+
+        document.getElementById('retry-button').href =
+          `/booking/${encodeURIComponent(saved.serviceId)}`;
+        document.getElementById('retry-label').textContent =
+          'Return to your booking';
+        document.getElementById('retry-title').textContent =
+          'Return to your booking';
+        document.getElementById('retry-text').textContent =
+          'Pick up where you left off and finish your payment, if your slot is still held.';
+      } catch {
+        // keep the normal try again button
+      }
+    }
+
+    pointRetryToHeldBooking();
   </script>
 
 </body>

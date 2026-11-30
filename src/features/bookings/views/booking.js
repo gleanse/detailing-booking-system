@@ -1388,18 +1388,15 @@ const methodRadios = [
 const selectedMethod = () =>
   methodRadios.find((radio) => radio.checked)?.value || null;
 
-// once a checkout link exists the customer continues it with the same method and needs no checkbox
+// a customer continuing the saved method needs no checkbox, the server decides what Continue opens
 function updatePayButton() {
   const saved = getSavedCheckout();
-  const resuming = Boolean(saved);
-  if (resuming) {
+  if (saved && !selectedMethod()) {
     methodRadios.forEach((radio) => {
       radio.checked = radio.value === saved.method;
     });
   }
-  methodRadios.forEach((radio) => {
-    radio.disabled = resuming;
-  });
+  const resuming = Boolean(saved) && selectedMethod() === saved.method;
   estimateCheck.closest('label').classList.toggle('hidden', resuming);
   payBtn.innerHTML = resuming
     ? '<i class="ph ph-arrow-right"></i> Continue Payment'
@@ -1419,13 +1416,10 @@ window.addEventListener('pageshow', (event) => {
 });
 
 document.getElementById('btn-pay').addEventListener('click', async () => {
-  const saved = getSavedCheckout();
-  if (saved) {
-    window.location.href = saved.url;
-    return;
-  }
   const method = selectedMethod();
-  if (!method || !estimateCheck.checked) return;
+  const saved = getSavedCheckout();
+  const resuming = Boolean(saved) && saved.method === method;
+  if (!method || (!resuming && !estimateCheck.checked)) return;
   const btn = document.getElementById('btn-pay');
 
   btn.disabled = true;
@@ -1468,7 +1462,7 @@ document.getElementById('btn-pay').addEventListener('click', async () => {
   if (json.success) {
     const checkoutUrl = json.invoiceUrl || json.redirectUrl;
     saveCheckout(checkoutUrl, json.paymentId, method);
-    if (json.reused) {
+    if (json.reused && !resuming) {
       showModal(
         'Payment Page Still Open',
         'Your payment page is still open. We will take you back to it.',
