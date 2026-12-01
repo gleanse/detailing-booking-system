@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 
 
 
-![Version](https://img.shields.io/badge/version-1.4.0-blue)
+![Version](https://img.shields.io/badge/version-1.5.0-blue)
 
 
 
@@ -14,9 +14,54 @@ All notable changes to this project are documented in this file.
 
 
 
-![Release Date](https://img.shields.io/badge/released-2026--11--12-informational)
+![Release Date](https://img.shields.io/badge/released-2026--12--01-informational)
 
 
+
+---
+
+## [1.5.0] - 2026-12-01
+
+GCash and Maya payments next to the existing invoice flow, with one live payment per booking and no double charge. The codebase is also reorganized by feature.
+
+### Upgrade notes
+
+Run the database migrations before deploying. `invoice_url` on `payments` is renamed to `checkout_url`, and `payment_method` and `xendit_payment_request_id` are added. Xendit must also send the e-wallet "Payment Succeeded" webhook to `/api/payments/webhook`, using the same webhook token as the invoice webhook.
+
+### Added
+
+| Change | Area |
+|---|---|
+| GCash and Maya checkout through Xendit payment requests | Payments |
+| Payment method selector in the booking wizard: GCash, Maya, and other payment methods (invoice) | Bookings |
+| One live payment per booking, with a per-booking lock so a double press cannot start two payments | Payments |
+| Continue payment: the wizard asks the server for the open payment, and the failed page returns to the held booking | Bookings |
+| E-wallet payments are read by reconcile and cancel, and a live checkout is never released | Payments |
+| Automated checks for e-wallet checkout, e-wallet settle, and invoice checkout against the local database | Tests |
+| Deployment guide for Render and a standalone production Docker setup | Docs |
+
+### Changed
+
+| Change | Area |
+|---|---|
+| Invoice and e-wallet buttons share one checkout rule in `payments/checkout.js` | Payments |
+| Payment code organized under `payments/invoice` and `payments/ewallet`, with shared queries in `payments/queries.js` | Payments |
+| `invoice_url` renamed to `checkout_url`, schema snapshot updated | Database |
+| Staff, customer, bookings and track code reorganized into controller, queries, routes and views per feature | Structure |
+| Customer account and auth logic split, auth lives in `customer/auth/` | Customer |
+| Staff account routes renamed from `/api/admin/staff` to `/api/admin/accounts` | Admin |
+| Unused signup page, its route and its script removed | Auth |
+| Database chosen by `DATABASE_URL`, with `DB_SSL` for hosted databases | Database |
+
+### Fixed
+
+| Change | Area |
+|---|---|
+| Account creation was open to anyone without logging in, now admin-only at `POST /api/admin/accounts` | Auth, Admin |
+| Confirmation page no longer bounces back into the wizard after a finished booking | Bookings |
+| Maya checkout failed to start because it requires a cancel return URL | Payments |
+| E-wallet webhook saved the payment id instead of the payment request id | Payments |
+| Stray require line in customer signup verification | Customer |
 
 ---
 
@@ -144,78 +189,6 @@ Booking and payment hardening for the v1 line, released from `stable-v1`. Securi
 | Switching service frees the previously held slot | Bookings |
 | Queue numbering is consistent across booking flows | Bookings |
 | Past dates are rejected on walk-in | Staff |
-
----
-
-## [2.0.0-alpha.2] - 2026-10-22
-
-Security fix and account route cleanup, carried over from `stable-v1`.
-
-### Changed
-
-| Change | Area |
-|---|---|
-| Staff account routes renamed from `/api/admin/staff` to `/api/admin/accounts` | Admin |
-
-### Removed
-
-| Change | Area |
-|---|---|
-| Unused signup page, its route and its script | Auth |
-
-### Fixed
-
-| Change | Area |
-|---|---|
-| Account creation was open to anyone without logging in, now admin-only at `POST /api/admin/accounts` | Auth, Admin |
-
----
-
-## [2.0.0-alpha.1] - 2026-10-19
-
-Early v2 checkpoint. Payments extracted into their own feature on the Xendit Payment Requests API.
-
-### Added
-
-| Change | Area |
-|---|---|
-| `payments/` feature mounted at `/api/payments` | Payments |
-| GCash checkout through Xendit Payment Requests, redirecting straight to GCash | Payments |
-| Webhook verification with `x-callback-token` | Payments |
-| Idempotent booking confirmation, a repeated webhook cannot change the queue number or resend the email | Payments, Bookings |
-
-### Changed
-
-| Change | Area |
-|---|---|
-| Booking payment step shows a GCash row and calls `/api/payments/gcash` | Booking UI |
-| Xendit webhook moved to `/api/payments/webhook` (event `payment.succeeded`), dashboard URL must be set manually | Payments |
-
-### Removed
-
-| Change | Area |
-|---|---|
-| Invoice checkout and the unauthenticated `/api/booking/webhook`, `/pay`, `/details` routes | Bookings |
-| Unused Xendit invoice and generic clients | Config |
-
-### Fixed
-
-| Change | Area |
-|---|---|
-| Wrong relative requires in the customer auth controller | Customer |
-
----
-
-## [2.0.0-alpha] - 2026-09-26
-
-Structural refactor only, no behavior changes.
-
-### Changed
-
-| Change | Area |
-|---|---|
-| Feature folders restructured into `controller.js`, `queries.js`, `routes.js` and `views/` | Codebase |
-| Customer account and auth logic split, auth lives in `customer/auth/` | Customer |
 
 ---
 

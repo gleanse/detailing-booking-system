@@ -37,7 +37,7 @@ This project supports both a Docker and a non-Docker local dev workflow. See [`S
 
 ## Status
 
-![Version](https://img.shields.io/badge/version-1.4.0-blue?style=flat)
+![Version](https://img.shields.io/badge/version-1.5.0-blue?style=flat)
 
 
 
