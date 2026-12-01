@@ -14,6 +14,20 @@ const externalId = params.get('external_id');
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// the wizard keeps this tab's booking until it is paid, so drop it once its confirmation is shown
+// the keys match the ones in booking.js
+function clearFinishedBooking() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('hrc_booking_invoice'));
+    if (!saved || saved.paymentId !== externalId) return;
+    ['hrc_booking_state', 'hrc_booking_form', 'hrc_booking_invoice'].forEach(
+      (key) => sessionStorage.removeItem(key),
+    );
+  } catch {
+    // nothing saved in this tab
+  }
+}
+
 async function loadBookingDetails(quiet = false) {
   if (!externalId || !UUID_PATTERN.test(externalId)) {
     document.getElementById('loadingCard').classList.add('hidden');
@@ -98,6 +112,7 @@ async function loadBookingDetails(quiet = false) {
     document.getElementById('pendingCard').classList.add('hidden');
     document.getElementById('mainContent').classList.remove('hidden');
     document.getElementById('mainContent').classList.add('grid');
+    clearFinishedBooking();
   } catch (err) {
     console.error(err);
     if (quiet) return 'pending';
