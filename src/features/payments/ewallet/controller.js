@@ -145,7 +145,7 @@ const handleEwalletWebhook = async (req, res) => {
     const confirmed = await confirmPaidBooking({
       bookingId: payment.booking_id,
       paymentId,
-      xenditPaymentRequestId: data.id,
+      xenditPaymentRequestId: data.payment_request_id,
     });
 
     // a repeat delivery lands here too, a second payment for the booking needs a refund

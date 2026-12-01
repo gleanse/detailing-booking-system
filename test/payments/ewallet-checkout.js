@@ -153,7 +153,12 @@ const webhook = async (body, token = process.env.XENDIT_WEBHOOK_TOKEN) => {
 
 const succeeded = (paymentId, requestId) => ({
   event: 'payment.succeeded',
-  data: { status: 'SUCCEEDED', reference_id: paymentId, id: requestId },
+  data: {
+    id: `pymt_${requestId}`,
+    status: 'SUCCEEDED',
+    reference_id: paymentId,
+    payment_request_id: requestId,
+  },
 });
 
 let ipCounter = 0;
@@ -637,6 +642,27 @@ const check = (name, ok, detail = '') => {
     logs.warn.length === warnsBefore + 1 &&
       /already confirmed booking/.test(logs.warn[logs.warn.length - 1]),
     `${logs.warn.length - warnsBefore} warnings`,
+  );
+
+  // a delivery without the payment request id keeps the id saved at creation
+  b = await newBooking(serviceId, availabilityId);
+  res = await press(b, 'gcash');
+  rows = await rowsOf(b);
+  const createdRequestId = rows[0].xendit_payment_request_id;
+  await webhook({
+    event: 'payment.succeeded',
+    data: {
+      id: 'pymt_only',
+      status: 'SUCCEEDED',
+      reference_id: res.body.paymentId,
+    },
+  });
+  rows = await rowsOf(b);
+  check(
+    'EW2 webhook without a payment request id keeps the id saved at creation',
+    rows[0].status === 'paid' &&
+      rows[0].xendit_payment_request_id === createdRequestId,
+    `${rows[0].status}, ${rows[0].xendit_payment_request_id}`,
   );
 
   await pool.query(
