@@ -67,7 +67,7 @@ Run the database migrations before deploying. `invoice_url` on `payments` is ren
 
 ## [1.4.0] - 2026-11-12
 
-Security hardening for the v1 line: login protection, safer sessions and cookies, correct visitor addresses behind the proxy, and a demo seed that matches the app. Details are in [docs/SECURITY.md](docs/SECURITY.md).
+Security hardening: login protection, safer sessions and cookies, correct visitor addresses behind the proxy, and a demo seed that matches the app. Details are in [docs/SECURITY.md](docs/SECURITY.md).
 
 ### Added
 
@@ -105,7 +105,7 @@ Security hardening for the v1 line: login protection, safer sessions and cookies
 
 ## [1.3.0] - 2026-11-09
 
-Staff app redesign on `stable-v1`: board, in-app scanner, account page, and consistent queue numbering.
+Staff app redesign: board, in-app scanner, account page, and consistent queue numbering.
 
 ### Added
 
@@ -148,7 +148,7 @@ Staff app redesign on `stable-v1`: board, in-app scanner, account page, and cons
 
 ## [1.2.0] - 2026-11-08
 
-Booking and payment hardening for the v1 line, released from `stable-v1`. Security details are in [docs/SECURITY.md](docs/SECURITY.md) and test evidence in [docs/DOUBLE-BOOKING-TEST-REPORT.md](docs/DOUBLE-BOOKING-TEST-REPORT.md).
+Booking and payment hardening. Security details are in [docs/SECURITY.md](docs/SECURITY.md) and test evidence in [docs/DOUBLE-BOOKING-TEST-REPORT.md](docs/DOUBLE-BOOKING-TEST-REPORT.md).
 
 ### Added
 
@@ -194,7 +194,7 @@ Booking and payment hardening for the v1 line, released from `stable-v1`. Securi
 
 ## [1.1.0] - 2026-10-22
 
-Security and polish release for the v1 line, released from `stable-v1`.
+Security and polish release.
 
 ### Changed
 

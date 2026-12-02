@@ -1,6 +1,6 @@
 # Double Booking and Payment Safety Test Report
 
-Herco Detailing Garage booking system, branch `stable-v1` (v1.1.1). Tracked in issue #18.
+Herco Detailing Garage booking system. Tracked in issue #18.
 
 ## 1. Goals
 
@@ -45,7 +45,7 @@ The "before" column comes from reading the earlier code, not from running it. Ol
 
 ## 3. Test evidence
 
-Last full run: all 14 scripts passed with exit code 0 on `stable-v1` at commit e8a175f, 2026-11-08.
+Last full run: all 14 scripts passed with exit code 0 at commit e8a175f, 2026-11-08.
 
 All tests are plain Node scripts in `scripts/`. They call the real handlers against a real local PostgreSQL database and assert on what ends up in the tables. Only the outside world is replaced by stubs: email, Xendit and Redis.
 
@@ -94,7 +94,7 @@ Each script prints one line per check and ends with `RESULT: PASS` or `RESULT: F
 
 ## 5. Known limits
 
-These are choices, not oversights. v1 does not protect against the following.
+These are choices, not oversights. The system does not protect against the following.
 
 **Abuse limits**
 

@@ -1,6 +1,6 @@
 # Security
 
-What the system protects, how, and where it lives in the code. This describes the `stable-v1` line at v1.4.0. Test evidence for the booking and payment parts is in [DOUBLE-BOOKING-TEST-REPORT.md](DOUBLE-BOOKING-TEST-REPORT.md).
+What the system protects, how, and where it lives in the code. This describes the current system. Test evidence for the booking and payment parts is in [DOUBLE-BOOKING-TEST-REPORT.md](DOUBLE-BOOKING-TEST-REPORT.md).
 
 Each protection has a title that names the kind of security, then what it protects against, how it works, where it lives, and the known trade-offs we accept with the reason we accept them. Gaps that are not trade-offs of something we built are in the last section.
 
@@ -184,7 +184,7 @@ Each protection has a title that names the kind of security, then what it protec
   - After a code is locked, the customer still waits out the rest of the 60 second cooldown before asking for a new one.
     - Why accepted: the wait is at most one minute.
   - No email is sent when a password or email changes, and changing the email does not ask for the password again. A hijacked session could change the email without the owner being told.
-    - Why accepted: it was a decision to keep v1 small. Revisit if accounts start holding anything more sensitive.
+    - Why accepted: it was a decision to keep the system small. Revisit if accounts start holding anything more sensitive.
 
 ### Access control - role guards and account creation
 
