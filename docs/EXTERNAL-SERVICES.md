@@ -29,10 +29,11 @@
 - Used for: booking payments
 - `.env` variables: `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` (the callback verification token from the Xendit dashboard, webhooks with a wrong token are refused with 401)
 - Currently using TEST/sandbox keys
-- Webhook URL must be manually set in Xendit dashboard (Settings > Webhooks/Callbacks)
-  - Format: `{APP_URL}/api/booking/webhook`
-  - Example: `https://carita-solar-darci.ngrok-free.dev/api/booking/webhook`
-  - IMPORTANT: does NOT auto-sync with `.env`'s `APP_URL` - if `APP_URL` changes (new ngrok tunnel, new deploy), update it manually in Xendit's dashboard too, or payment confirmations won't reach the app
+- Two webhook URLs must be manually set in Xendit dashboard (Settings > Webhooks/Callbacks), both using the same `XENDIT_WEBHOOK_TOKEN`
+  - Invoices (Invoices paid): `{APP_URL}/api/booking/webhook`
+  - E-wallets (Payment Succeeded): `{APP_URL}/api/payments/webhook`
+  - Example: `https://carita-solar-darci.ngrok-free.dev/api/booking/webhook` and `https://carita-solar-darci.ngrok-free.dev/api/payments/webhook`
+  - IMPORTANT: neither URL auto-syncs with `.env`'s `APP_URL` - if `APP_URL` changes (new ngrok tunnel, new deploy), update both in Xendit's dashboard too, or payment confirmations won't reach the app
 
 ## Email - Brevo
 - Dashboard: https://app.brevo.com/settings/keys/api
