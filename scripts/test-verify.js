@@ -57,6 +57,11 @@ const redis = {
     if (store.has(key)) store.get(key).ttl = seconds;
     return 1;
   },
+  // session tracking calls, nothing in them needs checking here
+  sadd: async () => 1,
+  smembers: async () => [],
+  srem: async () => 1,
+  exists: async () => 0,
 };
 stub('../src/config/redis', redis);
 
@@ -70,7 +75,15 @@ const {
 } = require('../src/features/customer/auth/controller');
 
 const call = async (handler, body) => {
-  const req = { body, session: { cookie: {} } };
+  const req = {
+    body,
+    sessionID: 'test-session',
+    session: {
+      cookie: {},
+      regenerate: (done) => done(),
+      save: (done) => done(),
+    },
+  };
   const res = { code: 200, body: null };
   res.status = (code) => {
     res.code = code;
