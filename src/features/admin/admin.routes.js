@@ -22,8 +22,27 @@ try {
   console.warn('[admin] Could not create uploads dir:', e.message);
 }
 
-//  Save base64 image to disk 
-function saveBase64Image(base64String, oldImageUrl) {
+// Delete old service image (local disk or Cloudinary)
+async function deleteOldImage(imageUrl) {
+  if (!imageUrl) return;
+  try {
+    if (imageUrl.startsWith('/uploads/services/')) {
+      const oldPath = path.join(PUBLIC_DIR, imageUrl);
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    } else if (imageUrl.includes('res.cloudinary.com') && imageUrl.includes('/herco-services/')) {
+      const match = imageUrl.match(/\/upload\/(?:v\d+\/)?(herco-services\/[^.]+)\.[a-z]+$/i);
+      if (match) {
+        const cloudinary = require('../../config/cloudinary');
+        await cloudinary.uploader.destroy(match[1]);
+      }
+    }
+  } catch (e) {
+    console.warn('[admin] deleteOldImage error:', e.message);
+  }
+}
+
+//  Save base64 image (Cloudinary sa production, disk sa local)
+async function saveBase64Image(base64String, oldImageUrl) {
   try {
     const matches = base64String.match(/^data:(.+);base64,(.+)$/);
     if (!matches) return null;
@@ -37,20 +56,23 @@ function saveBase64Image(base64String, oldImageUrl) {
       throw new Error(`Invalid file type: ${mimeType}. Images only (JPEG, PNG,).`);
     }
 
-    const ext      = mimeType.split('/')[1].replace('jpeg', 'jpg');
-    const filename = `svc_${Date.now()}.${ext}`;
-    const filepath = path.join(UPLOADS_DIR, filename);
-
-    fs.writeFileSync(filepath, Buffer.from(data, 'base64'));
-
-    if (oldImageUrl && oldImageUrl.startsWith('/uploads/services/')) {
-      const oldPath = path.join(PUBLIC_DIR, oldImageUrl);
-      if (fs.existsSync(oldPath)) {
-        try { fs.unlinkSync(oldPath); } catch (_) {}
-      }
+    let newUrl;
+    if (process.env.NODE_ENV === 'production') {
+      const cloudinary = require('../../config/cloudinary');
+      const uploaded = await cloudinary.uploader.upload(base64String, {
+        folder: 'herco-services',
+        public_id: `svc_${Date.now()}`,
+      });
+      newUrl = uploaded.secure_url;
+    } else {
+      const ext      = mimeType.split('/')[1].replace('jpeg', 'jpg');
+      const filename = `svc_${Date.now()}.${ext}`;
+      fs.writeFileSync(path.join(UPLOADS_DIR, filename), Buffer.from(data, 'base64'));
+      newUrl = `/uploads/services/${filename}`;
     }
 
-    return `/uploads/services/${filename}`;
+    await deleteOldImage(oldImageUrl);
+    return newUrl;
   } catch (e) {
     console.error('[admin] saveBase64Image error:', e.message);
     throw e; // ← importante - i-throw para ma-catch ng route
@@ -815,7 +837,7 @@ router.post('/services', async (req, res) => {
     let finalImageUrl = null;
     if (image_base64 && image_base64.startsWith('data:')) {
   try {
-    finalImageUrl = saveBase64Image(image_base64, null);
+    finalImageUrl = await saveBase64Image(image_base64, null);
   } catch (imgErr) {
     return res.status(400).json({ success: false, message: imgErr.message });
   }
@@ -872,13 +894,10 @@ router.put('/services/:id', async (req, res) => {
     let finalImageUrl = oldImageUrl;
     if (clear_image) {
       finalImageUrl = null;
-      if (oldImageUrl && oldImageUrl.startsWith('/uploads/services/')) {
-        const oldPath = path.join(PUBLIC_DIR, oldImageUrl);
-        if (fs.existsSync(oldPath)) { try { fs.unlinkSync(oldPath); } catch (_) {} }
-      }
+      await deleteOldImage(oldImageUrl);
     } else if (image_base64 && image_base64.startsWith('data:')) {
   try {
-    finalImageUrl = saveBase64Image(image_base64, oldImageUrl);
+    finalImageUrl = await saveBase64Image(image_base64, oldImageUrl);
   } catch (imgErr) {
     return res.status(400).json({ success: false, message: imgErr.message });
   }
