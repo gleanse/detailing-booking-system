@@ -22,7 +22,7 @@ All notable changes to this project are documented in this file.
 
 ## [1.5.0] - 2026-12-01
 
-GCash and Maya payments next to the existing invoice flow, with one live payment per booking and no double charge. The codebase is also reorganized by feature.
+GCash and Maya payments next to the existing invoice flow, with one live payment per booking and no double charge. Public and customer pages are refreshed, and the codebase is reorganized by feature.
 
 ### Upgrade notes
 
@@ -39,6 +39,12 @@ Run the database migrations before deploying. `invoice_url` on `payments` is ren
 | E-wallet payments are read by reconcile and cancel, and a live checkout is never released | Payments |
 | Automated checks for e-wallet checkout, e-wallet settle, and invoice checkout against the local database | Tests |
 | Deployment guide for Render and a standalone production Docker setup | Docs |
+| Before and after slider, hero motion, status card and scroll reveals on the landing page | Landing |
+| Customer services page, customer navbar with logo and services menu, and a floating book now button | Customer |
+| Bookings page separated from the account page | Customer |
+| QR code on the walk-in PDF slip | Staff |
+| Edit account on the users page | Admin |
+| Toggleable academic demo notice on public pages, set by `DEMO_NOTICE` | Public |
 
 ### Changed
 
@@ -52,6 +58,13 @@ Run the database migrations before deploying. `invoice_url` on `payments` is ren
 | Staff account routes renamed from `/api/admin/staff` to `/api/admin/accounts` | Admin |
 | Unused signup page, its route and its script removed | Auth |
 | Database chosen by `DATABASE_URL`, with `DB_SSL` for hosted databases | Database |
+| Landing page layout and sections rebuilt | Landing |
+| Public service cards redesigned with see more and a balanced layout | Services |
+| Public navbars matched to the sign in navbar, with an about link | UI |
+| Signed-in customers are sent to their account from the booking flow | Bookings |
+| Customer sign in pages split side by side on desktop with a wider form | Auth UI |
+| Walk-in slip is black and white | Staff |
+| Service duration limited to 1-24 hours, and service images to JPG or PNG | Admin |
 
 ### Fixed
 
@@ -62,6 +75,11 @@ Run the database migrations before deploying. `invoice_url` on `payments` is ren
 | Maya checkout failed to start because it requires a cancel return URL | Payments |
 | E-wallet webhook saved the payment id instead of the payment request id | Payments |
 | Stray require line in customer signup verification | Customer |
+| Walk-in QR codes are stored in Cloudinary through a shared QR helper | Staff |
+| Deleting availability that has bookings is blocked with a clear message | Admin |
+| Today's date and timestamps use Manila time regardless of device timezone | Customer |
+| Time left after a refresh comes from the server clock | Bookings |
+| Change password fields are no longer trimmed | Customer |
 
 ---
 
