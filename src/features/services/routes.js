@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const path = require('path');
-const { getServices } = require('./controller');
+const { getServices, getAvailabilityByDate } = require('./controller');
 
 // PAGE route serves the HTML
 router.get('/', (req, res) => {
@@ -13,5 +13,8 @@ router.get('/', (req, res) => {
 
 // LIST route returns services data as JSON
 router.get('/list', getServices);
+
+// AVAILABILITY route returns open dates and slots left per service as JSON
+router.get('/availability', getAvailabilityByDate);
 
 module.exports = router;
