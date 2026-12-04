@@ -3,10 +3,12 @@
 const xendit = {
   invoiceCalls: 0,
   requestCalls: 0,
+  created: [],
   invoices: {},
   requests: {},
   expireCalls: [],
   failNextInvoice: false,
+  failNextCreate: false,
   createDelayMs: 0,
 };
 
@@ -48,7 +50,12 @@ const xenditModule = {
   xenditPaymentRequestClient: {
     createPaymentRequest: async ({ data }) => {
       if (xendit.createDelayMs) await sleep(xendit.createDelayMs);
+      if (xendit.failNextCreate) {
+        xendit.failNextCreate = false;
+        throw new Error('boom internal xendit failure');
+      }
       const number = ++xendit.requestCalls;
+      xendit.created.push(data);
       const id = `pr_test_${number}`;
       xendit.requests[data.referenceId] = [{ id, status: 'REQUIRES_ACTION' }];
       return {
