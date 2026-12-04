@@ -28,6 +28,15 @@ async function seed() {
     await client.query(seedSql);
 
     console.log('✔ Seed complete.');
+
+    const teamPath = path.join(
+      __dirname,
+      '../src/database/seeds/team-admins.sql',
+    );
+    if (fs.existsSync(teamPath)) {
+      await client.query(fs.readFileSync(teamPath, 'utf8'));
+      console.log('✔ Team demo admin accounts seeded.');
+    }
   } catch (err) {
     console.error('✘ Seed failed:', err.message);
     process.exitCode = 1;
