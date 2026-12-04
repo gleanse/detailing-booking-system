@@ -1,0 +1,63 @@
+// remembers every invoice and e-wallet request it creates, a test changes their status to play what xendit says
+const xendit = {
+  invoiceCalls: 0,
+  requestCalls: 0,
+  invoices: {},
+  requests: {},
+  expireCalls: [],
+  failNextInvoice: false,
+  createDelayMs: 0,
+};
+
+const findInvoice = (id) =>
+  Object.values(xendit.invoices)
+    .flat()
+    .find((invoice) => invoice.id === id);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const xenditModule = {
+  xenditClient: {},
+  xenditInvoiceClient: {
+    createInvoice: async ({ data }) => {
+      if (xendit.createDelayMs) await sleep(xendit.createDelayMs);
+      if (xendit.failNextInvoice) {
+        xendit.failNextInvoice = false;
+        throw new Error('boom internal xendit failure');
+      }
+      const number = ++xendit.invoiceCalls;
+      const id = `inv_test_${number}`;
+      xendit.invoices[data.externalId] = [{ id, status: 'PENDING' }];
+      return { id, invoiceUrl: `https://checkout.test/${number}` };
+    },
+    getInvoices: async ({ externalId }) => {
+      const list = xendit.invoices[externalId];
+      if (list === undefined) throw new Error('xendit is not answering');
+      return list.map((invoice) => ({ ...invoice }));
+    },
+    expireInvoice: async ({ invoiceId }) => {
+      xendit.expireCalls.push(invoiceId);
+      const invoice = findInvoice(invoiceId);
+      invoice.status = 'EXPIRED';
+      return { ...invoice };
+    },
+  },
+  xenditPaymentRequestClient: {
+    createPaymentRequest: async ({ data }) => {
+      if (xendit.createDelayMs) await sleep(xendit.createDelayMs);
+      const number = ++xendit.requestCalls;
+      const id = `pr_test_${number}`;
+      xendit.requests[data.referenceId] = [{ id, status: 'REQUIRES_ACTION' }];
+      return {
+        id,
+        actions: [{ urlType: 'WEB', url: `https://ewallet.test/${number}` }],
+      };
+    },
+    getAllPaymentRequests: async ({ referenceId }) => {
+      const list = xendit.requests[referenceId[0]];
+      if (list === undefined) throw new Error('xendit is not answering');
+      return { data: list.map((request) => ({ ...request })) };
+    },
+  },
+};
+
+module.exports = { xendit, xenditModule };
