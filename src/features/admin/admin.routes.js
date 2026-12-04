@@ -205,19 +205,18 @@ router.patch('/bookings/:id/status', async (req, res) => {
       return res.status(400).json({ success: false, message: `Invalid status: ${status}` });
     }
 
-    // Fetch current booking (need email, name, ref for notification)
-   const current = await pool.query(
-  `SELECT b.id, b.status, b.reference_code,
-          b.guest_name, b.guest_email, b.queue_number,
-          a.date AS booking_date,
-          s.name AS service_name, sv.name AS variant_name
-   FROM bookings b
-   LEFT JOIN availability a ON a.id = b.availability_id
-   LEFT JOIN services s ON s.id = b.service_id
-   LEFT JOIN service_variants sv ON sv.id = b.variant_id
-   WHERE b.id = $1`,
-  [id]
-);
+    const current = await pool.query(
+      `SELECT b.id, b.status, b.reference_code,
+              b.guest_name, b.guest_email, b.queue_number,
+              u.name AS customer_name, u.email AS customer_email,
+              s.name AS service_name, sv.name AS variant_name
+       FROM bookings b
+       LEFT JOIN users u ON u.id = b.user_id
+       LEFT JOIN services s ON s.id = b.service_id
+       LEFT JOIN service_variants sv ON sv.id = b.variant_id
+       WHERE b.id = $1`,
+      [id]
+    );
 
     if (!current.rows.length) {
       return res.status(404).json({ success: false, message: 'Booking not found.' });
@@ -225,13 +224,11 @@ router.patch('/bookings/:id/status', async (req, res) => {
 
     const booking = current.rows[0];
 
-    // Update status
     await pool.query(
       `UPDATE bookings SET status = $1, updated_at = NOW() WHERE id = $2`,
       [status, id]
     );
 
-    // Audit log
     await pool.query(
       `INSERT INTO audit_logs (user_id, action, target_table, target_id, details)
        VALUES ($1, $2, 'bookings', $3, $4)`,
@@ -243,33 +240,30 @@ router.patch('/bookings/:id/status', async (req, res) => {
       ]
     );
 
-    // Send "Done" email notification 
-    if (status === 'done' && booking.guest_email) {
+    // Email notification (same templates as staff)
+    const emailAddress = booking.guest_email || booking.customer_email;
+    if (emailAddress) {
       try {
-        const { sendEmail } = require('../../config/email');
-        const dateDisp = new Date(booking.booking_date + 'T00:00:00')
-          .toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const {
+          sendBookingInProgressEmail,
+          sendBookingDoneEmail,
+          sendBookingPickedUpEmail,
+        } = require('../../shared/utils/email');
 
-        await sendEmail({
-          to:      booking.guest_email,
-          subject: `Your Motorcycle is Ready for Pickup! - Ref ${booking.reference_code}`,
-          html: `
-            <div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px;">
-              <h2 style="color:#dc2626;">Herco Detailing Garage</h2>
-              <p>Hi <strong>${booking.guest_name}</strong>,</p>
-              <p>Great news! Your motorcycle service is <strong style="color:#16a34a;">complete</strong> and ready for pickup.</p>
-              <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                <tr><td style="padding:8px;border:1px solid #e5e7eb;color:#6b7280;">Reference</td><td style="padding:8px;border:1px solid #e5e7eb;font-weight:700;">${booking.reference_code}</td></tr>
-                <tr><td style="padding:8px;border:1px solid #e5e7eb;color:#6b7280;">Service</td><td style="padding:8px;border:1px solid #e5e7eb;">${booking.service_name}${booking.variant_name ? ` - ${booking.variant_name}` : ''}</td></tr>
-                <tr><td style="padding:8px;border:1px solid #e5e7eb;color:#6b7280;">Date</td><td style="padding:8px;border:1px solid #e5e7eb;">${dateDisp}</td></tr>
-              </table>
-              <p>Please come to the garage to pick up your motorcycle at your earliest convenience.</p>
-              <p style="color:#6b7280;font-size:13px;">- Herco Detailing Garage Team</p>
-            </div>`,
-        });
+        const emailPayload = {
+          email: emailAddress,
+          name: booking.guest_name || booking.customer_name,
+          referenceCode: booking.reference_code,
+          queueNumber: booking.queue_number,
+          serviceName: booking.service_name,
+          variantName: booking.variant_name,
+        };
+
+        if (status === 'in_progress') await sendBookingInProgressEmail(emailPayload);
+        else if (status === 'done') await sendBookingDoneEmail(emailPayload);
+        else if (status === 'picked_up') await sendBookingPickedUpEmail(emailPayload);
       } catch (emailErr) {
-        console.error('Done email notification error:', emailErr);
-        // Don't fail the status update - email is best-effort
+        console.error(`${status} email notification error:`, emailErr);
       }
     }
 
