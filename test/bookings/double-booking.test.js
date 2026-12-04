@@ -37,15 +37,16 @@ async function runRace() {
       ),
     );
 
-    const got = results.filter((r) => r === 'got a slot').length;
-    const refused = results.filter((r) => r === 'refused').length;
     const held = await pool.query(
       `SELECT COUNT(*)::int AS n FROM bookings
        WHERE availability_id = $1 AND booking_status IN ('locked', 'confirmed')`,
       [availabilityId],
     );
 
-    return { errors: results.length - got - refused, held: held.rows[0].n };
+    return {
+      errors: results.filter((r) => r.startsWith('error')),
+      held: held.rows[0].n,
+    };
   } finally {
     await pool.query(`DELETE FROM bookings WHERE availability_id = $1`, [
       availabilityId,
@@ -64,7 +65,7 @@ describe('double booking race', () => {
     'round %i never holds more than the capacity',
     async () => {
       const { errors, held } = await runRace();
-      expect(errors).toBe(0);
+      expect([...new Set(errors)]).toEqual([]);
       expect(held).toBeLessThanOrEqual(CAPACITY);
     },
   );
