@@ -1,4 +1,5 @@
 // remembers every invoice and e-wallet request it creates, a test changes their status to play what xendit says
+// a payment id with no answer set, or the answer 'throw', behaves like an unreachable xendit
 const xendit = {
   invoiceCalls: 0,
   requestCalls: 0,
@@ -11,6 +12,7 @@ const xendit = {
 
 const findInvoice = (id) =>
   Object.values(xendit.invoices)
+    .filter(Array.isArray)
     .flat()
     .find((invoice) => invoice.id === id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -31,7 +33,9 @@ const xenditModule = {
     },
     getInvoices: async ({ externalId }) => {
       const list = xendit.invoices[externalId];
-      if (list === undefined) throw new Error('xendit is not answering');
+      if (list === undefined || list === 'throw') {
+        throw new Error('xendit is not answering');
+      }
       return list.map((invoice) => ({ ...invoice }));
     },
     expireInvoice: async ({ invoiceId }) => {
@@ -54,7 +58,9 @@ const xenditModule = {
     },
     getAllPaymentRequests: async ({ referenceId }) => {
       const list = xendit.requests[referenceId[0]];
-      if (list === undefined) throw new Error('xendit is not answering');
+      if (list === undefined || list === 'throw') {
+        throw new Error('xendit is not answering');
+      }
       return { data: list.map((request) => ({ ...request })) };
     },
   },
