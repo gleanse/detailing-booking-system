@@ -2,6 +2,7 @@
 const express = require('express');
 const ExcelJS = require('exceljs');
 const pool = require('../../../config/database');
+const { logAudit } = require('../../../shared/utils/audit');
 
 const router = express.Router();
 
@@ -25,7 +26,7 @@ const REPORTS = {
       { header: 'Price',          key: 'variant_price',  width: 12, type: 'money' },
       { header: 'Booking Date',   key: 'booking_date',   width: 14 },
       { header: 'Source',         key: 'source',         width: 10 },
-      { header: 'Method', key: 'payment_method', width: 16 },
+      { header: 'Payment Method', key: 'payment_method', width: 16 },
       { header: 'Amount Paid',    key: 'amount_paid',    width: 13, type: 'money' },
       { header: 'Payment Status', key: 'payment_status', width: 15 },
       { header: 'Status',         key: 'status',         width: 14 },
@@ -64,17 +65,17 @@ const REPORTS = {
   payments: {
     title: 'Payments',
     columns: [
-      { header: 'Reference',   key: 'reference_code',    width: 16 },
-      { header: 'Customer',    key: 'customer_name',     width: 24 },
-      { header: 'Amount',      key: 'amount',            width: 12, type: 'money' },
-      { header: 'Paid',        key: 'amount_paid',       width: 12, type: 'money' },
-      { header: 'Balance',     key: 'remaining_balance', width: 12, type: 'money' },
-      { header: 'Type',        key: 'payment_method',      width: 10 },
-      { header: 'Status',      key: 'status',            width: 12 },
-      { header: 'Fully Paid',  key: 'is_fully_paid',     width: 11, type: 'bool' },
-      { header: 'Paid At',     key: 'paid_at',           width: 18 },
-      { header: 'Refunded At', key: 'refunded_at',       width: 18 },
-      { header: 'Created At',  key: 'created_at',        width: 18 },
+      { header: 'Reference',    key: 'reference_code',    width: 16 },
+      { header: 'Customer',     key: 'customer_name',     width: 24 },
+      { header: 'Amount',       key: 'amount',            width: 12, type: 'money' },
+      { header: 'Paid',         key: 'amount_paid',       width: 12, type: 'money' },
+      { header: 'Balance',      key: 'remaining_balance', width: 12, type: 'money' },
+      { header: 'Method',       key: 'payment_method',    width: 10 },
+      { header: 'Status',       key: 'status',            width: 12 },
+      { header: 'Fully Paid',   key: 'is_fully_paid',     width: 11, type: 'bool' },
+      { header: 'Paid At',      key: 'paid_at',           width: 18 },
+      { header: 'Refunded At',  key: 'refunded_at',       width: 18 },
+      { header: 'Created At',   key: 'created_at',        width: 18 },
     ],
     sql: `
       SELECT b.reference_code,
@@ -125,17 +126,14 @@ function csvCell(value, type) {
   if (type === 'money') return Number(value).toFixed(2);
 
   let s = String(value);
-  // CSV injection: huwag hayaang gawing formula ng Excel ang laman
-  // (hal. guest name na "=HYPERLINK(...)")
+  // CSV injection: huwag hayaang gawing formula ng Excel ang laman (hal. guest name na "=HYPERLINK(...)")
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 function buildCsv(columns, rows) {
   const head = columns.map((c) => csvCell(c.header)).join(',');
-  const body = rows.map((r) =>
-    columns.map((c) => csvCell(r[c.key], c.type)).join(',')
-  );
+  const body = rows.map((r) => columns.map((c) => csvCell(r[c.key], c.type)).join(','));
   // BOM sa unahan para tama ang basa ng Excel sa UTF-8 (₱, ñ, etc.)
   return '\uFEFF' + [head, ...body].join('\r\n') + '\r\n';
 }
@@ -146,14 +144,8 @@ async function sendXlsx(res, report, rows, filename) {
   wb.creator = 'Herco Admin';
   wb.created = new Date();
 
-  const ws = wb.addWorksheet(report.title, {
-    views: [{ state: 'frozen', ySplit: 1 }],
-  });
-  ws.columns = report.columns.map((c) => ({
-    header: c.header,
-    key: c.key,
-    width: c.width,
-  }));
+  const ws = wb.addWorksheet(report.title, { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = report.columns.map((c) => ({ header: c.header, key: c.key, width: c.width }));
 
   ws.getRow(1).font = { bold: true };
   ws.autoFilter = { from: 'A1', to: { row: 1, column: report.columns.length } };
@@ -203,6 +195,10 @@ router.get('/export', async (req, res) => {
 
   try {
     const { rows } = await pool.query(report.sql, [range.from, range.to]);
+
+    await logAudit(req, 'Exported report', null, null,
+      `${report.title} (${format.toUpperCase()}) ${range.from} to ${range.to}, ${rows.length} rows`);
+
     const filename = `herco-${type}-${range.from}_to_${range.to}`;
 
     if (format === 'xlsx') {

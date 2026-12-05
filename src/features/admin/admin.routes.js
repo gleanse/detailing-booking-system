@@ -8,6 +8,7 @@ const pool    = require('../../config/database');
 const crypto = require('crypto');
 const { resolveWalkInDownPayment } = require('../../shared/utils/walkin-down-payment');
 const { getNextQueueNumber } = require('../../shared/utils/queue-number');
+const { logAudit } = require('../../shared/utils/audit');
 
 const PUBLIC_DIR  = path.join(__dirname, '..', '..', '..', 'public');
 const UPLOADS_DIR = path.join(PUBLIC_DIR, 'uploads', 'services');
@@ -1004,6 +1005,10 @@ router.post('/services/:id/variants', async (req, res) => {
        VALUES ($1,$2,$3,$4,true) RETURNING id,name,price,duration_hours`,
       [id, name.trim(), parseFloat(price), duration_hours ? parseInt(duration_hours) : null]
     );
+
+    await logAudit(req, 'Added variant', 'service_variants', result.rows[0].id,
+      `Variant "${result.rows[0].name}" ₱${result.rows[0].price}`);
+
     res.status(201).json({ success: true, data: result.rows[0], message: 'Variant added successfully' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -1176,6 +1181,9 @@ router.post('/accounts', async (req, res) => {
        RETURNING id, name, email, role`,
       [name, normalizedEmail, hashedPassword, role]
     );
+
+    await logAudit(req, 'Created account', 'users', result.rows[0].id,
+      `Account "${result.rows[0].name}" (${result.rows[0].role})`);
 
     res.json({
       success: true,
@@ -1532,6 +1540,9 @@ router.put('/availability/:id', async (req, res) => {
       [cap, is_open !== false, date || null, id]
     );
 
+    await logAudit(req, 'Updated availability', 'availability', id,
+      `Date: ${targetDateStr}, capacity: ${row.capacity} → ${cap}`);
+
     res.json({ success: true, data: result.rows[0], message: 'Capacity updated successfully' });
   } catch (err) {
     console.error('Update availability error:', err);
@@ -1636,12 +1647,18 @@ router.delete('/closed-dates/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const result = await pool.query(
-      `DELETE FROM closed_dates WHERE id = $1 RETURNING id`,
+      `DELETE FROM closed_dates WHERE id = $1
+       RETURNING id, type, to_char(date, 'YYYY-MM-DD') AS date, reason`,
       [id]
     );
     if (!result.rows.length) {
       return res.status(404).json({ success: false, message: 'Closed date not found' });
     }
+
+    const cd = result.rows[0];
+    await logAudit(req, 'Deleted closed date', 'closed_dates', cd.id,
+      `Closure: ${cd.type}${cd.date ? ' ' + cd.date : ''}, ${cd.reason || 'no reason'}`);
+
     res.json({ success: true, message: 'Closure deleted successfully' });
   } catch (err) {
     console.error('Delete closed date error:', err);
