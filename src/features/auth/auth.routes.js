@@ -35,7 +35,7 @@ router.get('/auth.js', (req, res) => {
 
 router.post('/login', async (req, res) => {
   try {
-    const { email, password, force } = req.body;
+    const { email, password, force, remember } = req.body;
 
     if (!email || !password) {
       return res
@@ -90,9 +90,12 @@ router.post('/login', async (req, res) => {
         .json({ success: false, message: 'Invalid email or password' });
     }
 
-    // single-session: i-claim ang account
-    const maxAge = req.session.cookie.maxAge || 1000 * 60 * 60 * 2;
-    const expires = new Date(Date.now() + maxAge);
+    // remember me: 30 days, otherwise 8 hours
+     const maxAge = remember === true
+     ? 1000 * 60 * 60 * 24 * 30
+     : 1000 * 60 * 60 * 8;
+     req.session.cookie.maxAge = maxAge;
+     const expires = new Date(Date.now() + maxAge);
 
     let claimed = false;
     let kickedOther = false;

@@ -120,10 +120,11 @@ if (isLoginPage) {
     document.getElementById('formMessage').style.display = 'none';
 
     const payload = {
-      email: document.getElementById('email').value.trim().toLowerCase(),
-      password: document.getElementById('password').value,
-      force,
-    };
+    email: document.getElementById('email').value.trim().toLowerCase(),
+    password: document.getElementById('password').value,
+    remember: document.getElementById('remember')?.checked ===   true,
+   force,
+  };
 
     try {
       const res = await fetch('/api/auth/login', {
