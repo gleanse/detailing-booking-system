@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Export Reports Herco Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/output.css">
+</head>
+<body>
+
+<div id="app">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Export Reports</h1>
+      <p class="page-sub">Download bookings or payments as CSV or Excel</p>
+    </div>
+  </div>
+
+  <div class="card mt-6">
+    <div class="card-header">
+      <div class="card-title"><i class="fas fa-file-export"></i> Report options</div>
+    </div>
+
+    <div style="padding:20px;max-width:520px;">
+      <div class="field-group">
+        <label for="reportType">Report</label>
+        <div class="input-wrap">
+          <select id="reportType">
+            <option value="bookings">Bookings</option>
+            <option value="payments">Payments</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="dateFrom">From</label>
+        <div class="input-wrap"><input type="date" id="dateFrom"></div>
+      </div>
+
+      <div class="field-group">
+        <label for="dateTo">To</label>
+        <div class="input-wrap"><input type="date" id="dateTo"></div>
+      </div>
+
+      <span class="field-error" id="exportError"></span>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn-primary" id="btnCsv" data-format="csv">
+          <i class="fas fa-file-csv"></i> Export CSV
+        </button>
+        <button type="button" class="btn-secondary" id="btnXlsx" data-format="xlsx">
+          <i class="fas fa-file-excel"></i> Export Excel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/admin/admin-layout.js"></script>
+<script src="reports.js"></script>
+</body>
+</html>

@@ -41,6 +41,7 @@ const AdminLayout = (() => {
       items: [
         { page: 'payments',     icon: 'fas fa-money-bill-wave', label: 'Payments' },
         { page: 'audit',        icon: 'fas fa-clipboard-list',  label: 'Audit Logs' },
+      { page: 'reports',      icon: 'fas fa-file-export',     label: 'Export Reports' }, 
       ]
     },
   ];

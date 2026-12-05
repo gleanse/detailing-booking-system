@@ -16,6 +16,7 @@ router.get('/reschedule.js',   (req, res) => res.sendFile(path.join(PAGES_DIR, '
 router.get('/service.js',      (req, res) => res.sendFile(path.join(PAGES_DIR, 'service.js')));
 router.get('/staff.js',        (req, res) => res.sendFile(path.join(PAGES_DIR, 'staff.js')));
 router.get('/payments.js',     (req, res) => res.sendFile(path.join(PAGES_DIR, 'payments.js')));
+router.get('/reports.js',      (req, res) => res.sendFile(path.join(PAGES_DIR, 'reports.js')));
 
 router.get('/',             (req, res) => res.redirect('/admin/dashboard'));
 router.get('/dashboard',    (req, res) => res.sendFile(path.join(PAGES_DIR, 'dashboard.html')));
@@ -27,5 +28,5 @@ router.get('/staff',        (req, res) => res.sendFile(path.join(PAGES_DIR, 'sta
 router.get('/payments',     (req, res) => res.sendFile(path.join(PAGES_DIR, 'payments.html')));
 router.get('/audit',        (req, res) => res.sendFile(path.join(PAGES_DIR, 'audit.html')));
 router.get('/reschedule',   (req, res) => res.sendFile(path.join(PAGES_DIR, 'reschedule.html')));
-
+router.get('/reports',      (req, res) => res.sendFile(path.join(PAGES_DIR, 'reports.html')));
 module.exports = router;
