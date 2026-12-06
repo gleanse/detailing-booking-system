@@ -303,6 +303,8 @@ selectedFutDate = picked;
           model:        document.getElementById('wi_model').value.trim(),
           amount:       varOpt.dataset.price || 0,
           isFuture:     isFut,
+          qrCode:       data.qr_code,
+          bookingId:    data.booking_id,
         });
 
         // Reset form
@@ -348,6 +350,15 @@ selectedFutDate = picked;
     document.getElementById('slipTypeBadge').textContent = d.isFuture ? 'Pre-booked' : 'Walk-in';
     document.getElementById('slipPlateRow').style.display = d.plate ? '' : 'none';
     document.getElementById('slipModelRow').style.display = d.model ? '' : 'none';
+    // QR code ng booking + link papunta sa PDF slip (pareho ng staff)
+    const qrWrap = document.getElementById('slipQrWrap');
+    if (d.qrCode) {
+      document.getElementById('slipQr').src = d.qrCode;
+      qrWrap.style.display = '';
+    } else {
+      qrWrap.style.display = 'none';
+    }
+    document.getElementById('slipDownloadBtn').dataset.id = d.bookingId || '';
     document.getElementById('slipOverlay').classList.remove('hidden');
   }
 

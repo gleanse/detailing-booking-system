@@ -188,12 +188,19 @@
       <div class="slip-pay-row"><span>Total</span><span id="slipAmount">-</span></div>
     </div>
 
+    <div id="slipQrWrap" style="display:none;text-align:center;padding:12px 0;border-top:2px dashed #000;">
+      <img id="slipQr" alt="Booking QR code" style="width:120px;height:120px;display:inline-block;"
+           onerror="document.getElementById('slipQrWrap').style.display='none'">
+      <div style="font-size:10px;color:#000;margin-top:4px;">Scan this at the garage</div>
+    </div>
+
     <div class="slip-foot">
       <p>Thank you for choosing Herco Detailing Garage</p>
     </div>
 
     <div class="slip-actions">
       <button class="slip-btn-print" onclick="window.print()"><i class="fas fa-print"></i> Print Slip</button>
+      <button class="slip-btn-print" id="slipDownloadBtn" onclick="window.open('/staff/slip/' + this.dataset.id, '_blank')"><i class="fas fa-file-pdf"></i> PDF</button>
       <button class="slip-btn-close" onclick="closeSlip()"><i class="fas fa-times"></i> Close</button>
     </div>
   </div>

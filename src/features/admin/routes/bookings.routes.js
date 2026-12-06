@@ -522,6 +522,7 @@ router.post('/bookings/walkin', async (req, res) => {
       booking_id:     booking.id,
       reference_code: booking.reference_code,
       queue_number:   booking.queue_number,
+      qr_code:        qrUrl,
       message:        'Walk-in booking confirmed.',
     });
 
