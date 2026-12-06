@@ -65,7 +65,7 @@ function showMessage(type, text) {
 function setLoading(isLoading) {
   const btn = document.getElementById('submitBtn');
   if (!btn) return;
-  const text = btn.querySelector('.btn-text');
+  const text = btn.querySelector('.btn-label');
   const loader = btn.querySelector('.btn-loader');
   btn.disabled = isLoading;
   if (text) text.style.display = isLoading ? 'none' : 'flex';
