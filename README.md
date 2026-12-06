@@ -6,7 +6,7 @@
 
 A booking system built for a vehicle detailing garage, developed as a capstone project. It lets customers schedule a detailing service online, and gives staff and admins the tools to manage services, availability, and bookings.
 
-**Live app:** [detailing-booking-system.onrender.com](https://detailing-booking-system.onrender.com)
+**Live app:** [hercodetailing.com](https://hercodetailing.com/)
 
 ## Tech stack
 
