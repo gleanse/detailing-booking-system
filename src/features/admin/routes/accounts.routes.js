@@ -1,0 +1,205 @@
+const express = require('express');
+const bcrypt = require('bcrypt');
+const router = express.Router();
+const pool = require('../../../config/database');
+const { logAudit } = require('../../../shared/utils/audit');
+
+// POST /api/admin/accounts
+router.post('/accounts', async (req, res) => {
+  try {
+    const { name, email, role, password } = req.body;
+
+    if (!name || !email || !role || !password) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'All fields are required' });
+    }
+
+    if (!['admin', 'staff'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Invalid role' });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters',
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase();
+
+    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [
+      normalizedEmail,
+    ]);
+    if (existing.rows.length > 0) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'Email already in use' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const result = await pool.query(
+      `INSERT INTO users (name, email, password, role)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, name, email, role`,
+      [name, normalizedEmail, hashedPassword, role]
+    );
+
+    await logAudit(req, 'Created account', 'users', result.rows[0].id,
+      `Account "${result.rows[0].name}" (${result.rows[0].role})`);
+
+    res.json({
+      success: true,
+      message: 'Account created successfully',
+      user: result.rows[0],
+    });
+  } catch (err) {
+    console.error('Create account error:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+// GET /api/admin/accounts
+router.get('/accounts', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id,name,email,role,created_at FROM users WHERE role IN ('admin','staff') ORDER BY created_at DESC`
+    );
+    res.json({ success: true, data: result.rows });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+
+// PUT /api/admin/accounts/:id
+router.put('/accounts/:id', async (req, res) => {
+  try {
+    if (req.session?.user?.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Only admins can edit accounts.' });
+    }
+
+    const { id } = req.params;
+    const { name, email, role, password } = req.body;
+
+    const cleanName = (name || '').trim();
+    const normalizedEmail = (email || '').trim().toLowerCase();
+
+    if (!cleanName || !normalizedEmail || !role) {
+      return res.status(400).json({ success: false, message: 'Name, email, and role are required' });
+    }
+    if (cleanName.length < 2 || cleanName.length > 255) {
+      return res.status(400).json({ success: false, message: 'Name must be 2 to 255 characters' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address' });
+    }
+    if (!['admin', 'staff'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Invalid role' });
+    }
+    if (password && password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+    }
+
+    const existing = await pool.query(
+      `SELECT id, name, email, role FROM users WHERE id = $1 AND role IN ('admin','staff')`,
+      [id]
+    );
+    if (!existing.rows.length) {
+      return res.status(404).json({ success: false, message: 'Account not found' });
+    }
+    const old = existing.rows[0];
+
+    // Bawal baguhin ang sariling role (para hindi ma-lock out ang admin)
+    if (req.session.user.id === id && role !== old.role) {
+      return res.status(400).json({ success: false, message: 'You cannot change your own role.' });
+    }
+
+    // Email dapat unique
+    const dup = await pool.query(
+      'SELECT id FROM users WHERE email = $1 AND id <> $2',
+      [normalizedEmail, id]
+    );
+    if (dup.rows.length) {
+      return res.status(400).json({ success: false, message: 'Email already in use' });
+    }
+
+    let result;
+    if (password) {
+      const hashed = await bcrypt.hash(password, 10);
+      result = await pool.query(
+        `UPDATE users SET name = $1, email = $2, role = $3, password = $4
+         WHERE id = $5 RETURNING id, name, email, role`,
+        [cleanName, normalizedEmail, role, hashed, id]
+      );
+    } else {
+      result = await pool.query(
+        `UPDATE users SET name = $1, email = $2, role = $3
+         WHERE id = $4 RETURNING id, name, email, role`,
+        [cleanName, normalizedEmail, role, id]
+      );
+    }
+
+    // Audit log: ilista kung ano ang nabago (walang password na ilalagay)
+    const changes = [];
+    if (old.name !== cleanName)            changes.push(`name: "${old.name}" → "${cleanName}"`);
+    if (old.email !== normalizedEmail)     changes.push(`email: ${old.email} → ${normalizedEmail}`);
+    if (old.role !== role)                 changes.push(`role: ${old.role} → ${role}`);
+    if (password)                          changes.push('password reset');
+
+    await pool.query(
+      `INSERT INTO audit_logs (user_id, action, target_table, target_id, details)
+       VALUES ($1, 'Updated account', 'users', $2, $3)`,
+      [
+        req.session.user.id,
+        id,
+        `Account "${old.name}": ${changes.length ? changes.join(', ') : 'no changes'}`,
+      ]
+    );
+
+    res.json({ success: true, message: 'Account updated successfully', user: result.rows[0] });
+  } catch (err) {
+    console.error('Update account error:', err);
+    if (err.code === '23505') {
+      return res.status(400).json({ success: false, message: 'Email already in use' });
+    }
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+router.delete('/accounts/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Prevent self-deletion
+    if (req.session?.user?.id === id) {
+      return res.status(400).json({ success: false, message: 'You cannot remove your own account.' });
+    }
+
+    const result = await pool.query(
+      `DELETE FROM users WHERE id = $1 AND role IN ('admin','staff') RETURNING id, name`,
+      [id]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+
+    const staffId = req.session?.user?.id || null;
+    if (staffId) {
+      await pool.query(
+        `INSERT INTO audit_logs (user_id, action, target_table, target_id, details)
+         VALUES ($1, 'Deleted staff account', 'users', $2, $3)`,
+        [staffId, id, `Account "${result.rows[0].name}" deleted`]
+      );
+    }
+
+    res.json({ success: true, message: 'Account removed successfully.' });
+  } catch (err) {
+    console.error('Delete staff error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+module.exports = router;
