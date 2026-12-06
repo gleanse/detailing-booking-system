@@ -154,3 +154,9 @@ docker volume rm <volume-name>
 ```bash
 docker stop <other-container-name>
 ```
+
+**Unused volumes piling up (Option C):** when the app runs in Docker, its `node_modules` lives in an unnamed volume, so each `docker compose down` followed by `up` leaves an unused one behind (about 135 MB). They are harmless and running containers are not affected. Remove the unused ones with:
+
+```bash
+docker volume prune -f
+```
