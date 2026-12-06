@@ -580,7 +580,13 @@
   .wi-field .ferr { @apply block text-[11px] text-admin-danger mt-1 min-h-[14px]; }
   .wi-field .fhint { @apply text-[11px] text-admin-dim mt-1; }
 
-  .wi-row2 { @apply grid gap-3; grid-template-columns: 1fr 1fr; }
+  /* 2 columns kapag kasya, 1 column kapag masikip (para hindi mag-wrap ang labels at pantay ang inputs) */
+  .wi-row2 {
+    @apply grid gap-x-3;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    align-items: start;
+  }
+  .wi-row2 .wi-field label { white-space: nowrap; }
 
   .wi-summary {
     @apply border border-admin-border rounded-lg px-4 py-3.5 mb-4 bg-admin-dark-3;
