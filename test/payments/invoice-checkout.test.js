@@ -15,7 +15,11 @@ jest.mock(
 );
 
 const pool = require('../../src/config/database');
-const { lockSlot } = require('../../src/features/bookings/queries');
+const {
+  bookingMaker,
+  createSlot,
+  insertPayment,
+} = require('../helpers/booking-fixtures');
 const {
   signBookingToken,
 } = require('../../src/features/bookings/booking-token');
@@ -55,35 +59,10 @@ const pressEwallet = async (bookingId, method) => {
   return res;
 };
 
-let ipCounter = 0;
-let serviceId;
-let availabilityId;
+let slot;
+let hold;
 
-async function newBooking() {
-  const booking = await lockSlot({
-    availabilityId,
-    serviceId,
-    variantId: null,
-    userId: null,
-    ipAddress: `10.67.0.${++ipCounter}`,
-  });
-  return booking.id;
-}
-
-async function insertPayment(bookingId, { method, url, ageMinutes = 0 }) {
-  const row = await pool.query(
-    `INSERT INTO payments (booking_id, amount, amount_paid, remaining_balance, payment_method, status, checkout_url, xendit_invoice_id, created_at)
-     VALUES ($1, 1000, 300, 700, $2, 'unpaid', $3, $4, NOW() - make_interval(mins => $5)) RETURNING id`,
-    [
-      bookingId,
-      method,
-      url || null,
-      method === 'invoice' ? 'inv_seed' : null,
-      ageMinutes,
-    ],
-  );
-  return row.rows[0].id;
-}
+const newBooking = async () => (await hold()).id;
 
 const rowsOf = async (bookingId) =>
   (
@@ -112,32 +91,16 @@ beforeAll(async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
 
-  const service = await pool.query(
-    `INSERT INTO services (name, price, down_payment_amount) VALUES ('invoice checkout test', 1000, 300) RETURNING id`,
-  );
-  serviceId = service.rows[0].id;
-  const slot = await pool.query(
-    `INSERT INTO availability (service_id, date, capacity, is_open)
-     VALUES ($1, CURRENT_DATE + 1, 60, true) RETURNING id`,
-    [serviceId],
-  );
-  availabilityId = slot.rows[0].id;
+  slot = await createSlot({
+    name: 'invoice checkout test',
+    price: 1000,
+    downPayment: 300,
+  });
+  hold = bookingMaker(slot, '10.67.0');
 });
 
 afterAll(async () => {
-  await pool.query(
-    `DELETE FROM payments WHERE booking_id IN (SELECT id FROM bookings WHERE availability_id = $1)`,
-    [availabilityId],
-  );
-  await pool.query(
-    `DELETE FROM booking_status_logs WHERE booking_id IN (SELECT id FROM bookings WHERE availability_id = $1)`,
-    [availabilityId],
-  );
-  await pool.query(`DELETE FROM bookings WHERE availability_id = $1`, [
-    availabilityId,
-  ]);
-  await pool.query(`DELETE FROM availability WHERE id = $1`, [availabilityId]);
-  await pool.query(`DELETE FROM services WHERE id = $1`, [serviceId]);
+  await slot.cleanup();
   await pool.end();
 });
 

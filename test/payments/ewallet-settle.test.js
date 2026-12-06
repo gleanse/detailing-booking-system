@@ -15,7 +15,7 @@ jest.mock(
 );
 
 const pool = require('../../src/config/database');
-const { lockSlot } = require('../../src/features/bookings/queries');
+const { bookingMaker, createSlot } = require('../helpers/booking-fixtures');
 const {
   releaseBookingSlot,
 } = require('../../src/features/bookings/controller');
@@ -36,27 +36,19 @@ const release = (bookingId) => {
   ).then(() => res);
 };
 
-let ipCounter = 0;
-let serviceId;
-let availabilityId;
+let slot;
+let hold;
 
 // each payment is { method, status }, the status defaults to unpaid
 async function newBooking(payments, pastHold) {
-  const ip = `10.55.0.${++ipCounter}`;
-  const booking = await lockSlot({
-    availabilityId,
-    serviceId,
-    variantId: null,
-    userId: null,
-    ipAddress: ip,
-  });
+  const { id: bookingId, ip } = await hold();
 
   const paymentIds = [];
   for (const payment of payments) {
     const row = await pool.query(
       `INSERT INTO payments (booking_id, amount, amount_paid, remaining_balance, payment_method, status)
        VALUES ($1, 100, 100, 0, $2, $3) RETURNING id`,
-      [booking.id, payment.method, payment.status || 'unpaid'],
+      [bookingId, payment.method, payment.status || 'unpaid'],
     );
     paymentIds.push(row.rows[0].id);
   }
@@ -64,11 +56,11 @@ async function newBooking(payments, pastHold) {
   if (pastHold) {
     await pool.query(
       `UPDATE bookings SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = $1`,
-      [booking.id],
+      [bookingId],
     );
   }
 
-  return { bookingId: booking.id, paymentIds, ip };
+  return { bookingId, paymentIds, ip };
 }
 
 const statusOf = async (id) =>
@@ -92,32 +84,12 @@ beforeAll(async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
 
-  const service = await pool.query(
-    `INSERT INTO services (name, price, down_payment_amount) VALUES ('ewallet settle test', 1, 1) RETURNING id`,
-  );
-  serviceId = service.rows[0].id;
-  const slot = await pool.query(
-    `INSERT INTO availability (service_id, date, capacity, is_open)
-     VALUES ($1, CURRENT_DATE + 1, 40, true) RETURNING id`,
-    [serviceId],
-  );
-  availabilityId = slot.rows[0].id;
+  slot = await createSlot({ name: 'ewallet settle test', capacity: 40 });
+  hold = bookingMaker(slot, '10.55.0');
 });
 
 afterAll(async () => {
-  await pool.query(
-    `DELETE FROM payments WHERE booking_id IN (SELECT id FROM bookings WHERE availability_id = $1)`,
-    [availabilityId],
-  );
-  await pool.query(
-    `DELETE FROM booking_status_logs WHERE booking_id IN (SELECT id FROM bookings WHERE availability_id = $1)`,
-    [availabilityId],
-  );
-  await pool.query(`DELETE FROM bookings WHERE availability_id = $1`, [
-    availabilityId,
-  ]);
-  await pool.query(`DELETE FROM availability WHERE id = $1`, [availabilityId]);
-  await pool.query(`DELETE FROM services WHERE id = $1`, [serviceId]);
+  await slot.cleanup();
   await pool.end();
 });
 
