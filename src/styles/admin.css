@@ -630,9 +630,12 @@
   .slip-card {
     @apply rounded-2xl w-full max-w-[360px] font-body;
     background: #fff; color: #000;
-    padding: 24px 22px;
+    padding: 24px 22px 0;
     box-shadow: 0 32px 80px rgba(0,0,0,0.7);
     animation: slideInAdmin 0.25s ease;
+    /* scrollable ang slip kapag mahaba, para laging abot ang buttons */
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
   }
 
   .slip-hdr {
@@ -674,7 +677,17 @@
   .slip-foot { @apply text-center pt-3; border-top: 2px dashed #000; }
   .slip-foot p { @apply text-[10px] mb-0.5; color: #000; }
 
-  .slip-actions { @apply flex gap-2.5 mt-3.5; }
+  .slip-qr { text-align: center; padding: 12px 0; border-top: 2px dashed #000; }
+  .slip-qr img { width: 120px; height: 120px; display: inline-block; }
+  .slip-qr div { font-size: 10px; color: #000; margin-top: 4px; }
+
+  .slip-actions {
+    @apply flex gap-2.5;
+    position: sticky; bottom: 0;
+    background: #fff;
+    padding: 12px 0 18px;
+    margin-top: 6px;
+  }
   .slip-actions button {
     @apply flex-1 py-2.5 rounded-lg cursor-pointer font-body text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all duration-150;
   }
@@ -688,8 +701,25 @@
   @media print {
     body > *:not(.slip-overlay) { display: none !important; }
     .slip-overlay { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
-    .slip-card { box-shadow: none !important; border-radius: 0 !important; max-width: 100% !important; }
+    .slip-card { box-shadow: none !important; border-radius: 0 !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; }
     .slip-actions { display: none !important; }
+  }
+
+  /* Mas siksik na slip sa maliit na screen */
+  @media (max-width: 480px), (max-height: 760px) {
+    .slip-overlay { padding: 12px; }
+    .slip-card { padding: 16px 16px 0; max-height: calc(100dvh - 24px); }
+    .slip-hdr { margin-bottom: 10px; padding-bottom: 10px; }
+    .slip-brand { font-size: 22px; }
+    .slip-queue { margin-bottom: 10px; padding: 8px; }
+    .slip-q-num { font-size: 44px; }
+    .slip-rows { margin-bottom: 8px; }
+    .slip-row { padding-top: 5px; padding-bottom: 5px; }
+    .slip-pay { padding: 8px 12px; margin-bottom: 8px; }
+    .slip-qr { padding: 8px 0; }
+    .slip-qr img { width: 96px; height: 96px; }
+    .slip-foot { padding-top: 8px; }
+    .slip-actions { padding: 10px 0 14px; }
   }
 
   /* ===== BOOKINGS: reference-confirm input ===== */
