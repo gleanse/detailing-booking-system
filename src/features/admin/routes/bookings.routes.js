@@ -5,6 +5,8 @@ const pool = require('../../../config/database');
 const crypto = require('crypto');
 const { resolveWalkInDownPayment } = require('../../../shared/utils/walkin-down-payment');
 const { getNextQueueNumber } = require('../../../shared/utils/queue-number');
+const { saveBookingQr } = require('../../../shared/utils/qr');
+const { logAudit } = require('../../../shared/utils/audit');
 
 router.get('/bookings/by-date', async (req, res) => {
   try {
@@ -413,6 +415,8 @@ router.post('/bookings/walkin', async (req, res) => {
 
     // Generate reference code 
     const refCode = 'HRC-' + crypto.randomBytes(4).toString('hex').toUpperCase();
+    const qrUrl = await saveBookingQr(refCode);
+    const staffId = req.session?.user?.id || null;
 
     //  Insert booking 
     // Ginagamit ang availability_id, at ang columns na nasa actual schema
@@ -426,7 +430,9 @@ router.post('/bookings/walkin', async (req, res) => {
          guest_name, guest_email, guest_phone,
          motorcycle_plate, motorcycle_color, motorcycle_model, motorcycle_description,
          payment_method,
-         is_walkin
+         is_walkin,
+         qr_code,
+         updated_by, updated_at
        ) VALUES (
          $1, $2, $3, $4,
          'pending', 'confirmed',
@@ -434,7 +440,9 @@ router.post('/bookings/walkin', async (req, res) => {
          $6, $7, $8,
          $9, $10, $11, $12,
          $13,
-         true
+         true,
+         $14,
+         $15, NOW()
        ) RETURNING id, reference_code, queue_number`,
       [
         refCode,
@@ -445,6 +453,8 @@ router.post('/bookings/walkin', async (req, res) => {
         motorcycle_plate || null, motorcycle_color || null,
         motorcycle_model || null, motorcycle_description || null,
         payment_method,
+        qrUrl,
+        staffId,
       ]
     );
 
@@ -459,19 +469,20 @@ router.post('/bookings/walkin', async (req, res) => {
       ]
     );
 
+    // Tracking timeline: "confirmed" entry (gaya ng staff walk-in)
+    await client.query(
+      `INSERT INTO booking_status_logs (booking_id, status, changed_by)
+       VALUES ($1, 'confirmed', $2)`,
+      [insertResult.rows[0].id, staffId]
+    );
+
     await client.query('COMMIT');
 
     const booking = insertResult.rows[0];
 
-    // Audit log 
-    const staffId = req.session?.user?.id || null;
-    if (staffId) {
-      pool.query(
-        `INSERT INTO audit_logs (user_id, action, target_table, target_id, details)
-         VALUES ($1, 'Walk-in booking created', 'bookings', $2, $3)`,
-        [staffId, booking.id, `Walk-in Ref: ${booking.reference_code}`]
-      ).catch(e => console.error('Audit log error:', e));
-    }
+    // Audit log (pareho ng action name at details ng staff walk-in)
+    await logAudit(req, 'walkin_created', 'bookings', booking.id,
+      `Walk-in booking created: ${booking.reference_code} for ${guest_name}`);
 
     //  Optional: confirmation email 
     if (guest_email) {
