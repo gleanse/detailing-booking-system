@@ -6,6 +6,7 @@ const {
 } = require('../../features/payments/invoice/reconcile');
 const { releaseAbandonedBookings } = require('../../features/bookings/leaving');
 const { purgeExpiredBookings } = require('../../features/bookings/purge');
+const { sendBookingReminders } = require('../../features/bookings/reminders');
 
 const ABUSE_WINDOW_SECONDS = 60 * 60; // 1 hour window for counting abandons
 const ABUSE_BLOCK_SECONDS = 60 * 60 * 2; // 2 hour block
@@ -103,6 +104,17 @@ const startCronJobs = () => {
       });
       if (count > 0)
         console.log(`[CRON] Released ${count} abandoned booking(s)`);
+    }),
+  );
+
+    // runs every 15 minutes (mula 7am Manila) emails customers na ngayong araw ang booking
+  cron.schedule(
+    '*/15 * * * *',
+    runOnce('Reminders', async () => {
+      const { sent, failed } = await sendBookingReminders();
+      if (sent || failed) {
+        console.log(`[CRON] Booking reminders sent: ${sent}, failed: ${failed}`);
+      }
     }),
   );
 

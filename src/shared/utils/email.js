@@ -586,6 +586,41 @@ const sendBookingPickedUpEmail = async ({
   return data;
 };
 
+const sendBookingReminderEmail = async ({
+  email,
+  name,
+  referenceCode,
+  queueNumber,
+  serviceName,
+  variantName,
+}) => {
+  const html = _wrapStatusEmail(`
+    <tr><td align="center" style="padding:40px 0 24px;">
+      <div style="display:inline-block;background-color:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);border-radius:50%;width:72px;height:72px;line-height:72px;text-align:center;font-size:28px;">&#128197;</div>
+      <p style="margin:16px 0 4px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#fbbf24;">Reminder</p>
+      <h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#ffffff;">You Have a Booking Today</h1>
+      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${name}, this is a friendly reminder that your booking at Herco Detailing Garage is scheduled for today. Please bring your motorcycle and present your QR code or reference number when you arrive.</p>
+    </td></tr>
+    <tr><td style="background-color:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px;">
+      <p style="margin:0 0 16px;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.3);">Booking Details</p>
+      ${_statusEmailBase({
+        referenceCode,
+        queueNumber,
+        serviceName,
+        variantName,
+      })}
+    </td></tr>`);
+
+  const data = await brevo.transactionalEmails.sendTransacEmail({
+    sender: { name: 'Herco Detailing Garage', email: 'devglensprt@gmail.com' },
+    to: [{ email, name }],
+    subject: `Reminder: Your Booking Today - ${referenceCode}`,
+    htmlContent: html,
+  });
+  console.log('[EMAIL] Reminder email sent:', data.messageId);
+  return data;
+};
+
 module.exports = {
   sendBookingConfirmationEmail,
   sendEmailVerificationEmail,
@@ -593,4 +628,5 @@ module.exports = {
   sendBookingInProgressEmail,
   sendBookingDoneEmail,
   sendBookingPickedUpEmail,
+  sendBookingReminderEmail,
 };
