@@ -142,7 +142,7 @@ Each protection has a title that names the kind of security, then what it protec
 
 - **Protects against:** losing a booking that was paid, even if it had expired.
 - **How it works:** a paid notice confirms the booking even if it had expired. Paid, failed and refunded payment records are never purged.
-- **Where:** `payments/invoice/confirm.js`, `bookings/purge.js`
+- **Where:** `payments/invoice/confirm.js`, `bookings/jobs/purge.js`
 - **Known trade-offs:**
   - A late paid notice confirms the booking without rechecking capacity, so a date can rarely go over its limit.
     - Why accepted: refusing a customer who already paid is worse, and the shop can handle one extra job.
@@ -304,7 +304,7 @@ Each protection has a title that names the kind of security, then what it protec
 
 - **Protects against:** wrong dates across time zones, and half finished cleanups.
 - **How it works:** timestamps are stored with time zone and dates use Asia/Manila. The weekly purge removes old expired bookings with their unpaid leftovers in one transaction, and rolls back on failure.
-- **Where:** `bookings/purge.js`
+- **Where:** `bookings/jobs/purge.js`
 - **Known trade-offs:** none known.
 
 ### Audit logging - admin actions

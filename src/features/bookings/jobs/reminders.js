@@ -1,12 +1,13 @@
-const pool = require('../../config/database');
-const { sendBookingReminderEmail } = require('../../shared/utils/email');
+const pool = require('../../../config/database');
+const { sendBookingReminderEmail } = require('../../../shared/utils/email');
 
-// Oras (Manila, naka-set ang TZ sa server.js) na pwede nang magpadala ng reminders
+// local hour (Manila, TZ is set in server.js) when reminders may start going out
 const REMINDER_START_HOUR = 7;
 
-// Email reminder sa mga customer na ngayong araw ang booking
+// emails customers whose booking is today
 async function sendBookingReminders() {
-  if (new Date().getHours() < REMINDER_START_HOUR) return { sent: 0, failed: 0 };
+  if (new Date().getHours() < REMINDER_START_HOUR)
+    return { sent: 0, failed: 0 };
 
   const { rows } = await pool.query(
     `SELECT b.id, b.reference_code, b.queue_number,
@@ -32,7 +33,7 @@ async function sendBookingReminders() {
   let failed = 0;
 
   for (const b of rows) {
-    // i-claim muna para hindi madoble ang padala kahit may overlap na run
+    // claim the row first so an overlapping run cannot send it twice
     const claim = await pool.query(
       `UPDATE bookings SET reminder_sent_at = NOW()
        WHERE id = $1 AND reminder_sent_at IS NULL
@@ -52,7 +53,7 @@ async function sendBookingReminders() {
       });
       sent++;
     } catch (err) {
-      // ibalik sa null para ma-retry sa susunod na run
+      // clear the claim so the next run retries it
       await pool.query(
         `UPDATE bookings SET reminder_sent_at = NULL WHERE id = $1`,
         [b.id],

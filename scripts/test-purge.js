@@ -41,7 +41,7 @@ stub('../src/config/redis', {
 
 const pool = require('../src/config/database');
 const { lockSlot } = require('../src/features/bookings/queries');
-const { purgeExpiredBookings } = require('../src/features/bookings/purge');
+const { purgeExpiredBookings } = require('../src/features/bookings/jobs/purge');
 
 const results = [];
 const check = (name, ok, detail = '') => {
