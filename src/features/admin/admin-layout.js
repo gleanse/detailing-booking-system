@@ -510,5 +510,23 @@ function delayedSkeleton(renderSkeletonFn, delay = 200) {
   return () => clearTimeout(timer);
 }
 
-  return { init, refreshBadge: initPendingBadge, statusBadge, formatCurrency, formatDate, formatDateTime, skeletonTableRows, skeletonCards, skeletonStats, skeletonListItems, delayedSkeleton };
+  // babala kapag hindi ngayon ang araw ng booking
+  function dateWarning(bookingDate) {
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+    if (!bookingDate || bookingDate === today) return '';
+    const note = bookingDate > today
+      ? "It is not this booking's day yet."
+      : "This booking's day has already passed.";
+    return `${note} Booking date is ${formatDate(bookingDate)} but today is ${formatDate(today)}. Confirm status changes carefully.`;
+  }
+
+  function showDateWarning(bookingDate) {
+    const banner = document.getElementById('dateWarn');
+    if (!banner) return;
+    const message = dateWarning(bookingDate);
+    banner.querySelector('p').textContent = message;
+    banner.classList.toggle('visible', Boolean(message));
+  }
+  
+  return { showDateWarning, init, refreshBadge: initPendingBadge, statusBadge, formatCurrency, formatDate, formatDateTime, skeletonTableRows, skeletonCards, skeletonStats, skeletonListItems, delayedSkeleton };
 })();

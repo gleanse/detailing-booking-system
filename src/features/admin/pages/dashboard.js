@@ -21,7 +21,8 @@ const statusFlow = {
 };
 
 //  Open Modal 
-function openStatusModal(bookingId, currentStatus, refCode) {
+function openStatusModal(bookingId, currentStatus, refCode, bookingDate) {
+  AdminLayout.showDateWarning(bookingDate);
   currentBookingId = bookingId;
   selectedStatus   = null;
   currentRefCode   = refCode;
@@ -133,7 +134,7 @@ function renderTodayTable(bookings) {
         ? '<span class="status-badge status-staff">Cash</span>'
         : '<span class="status-badge status-info">Online</span>'}</td>
       <td>${statusBadge(b.status)}</td>
-      <td><button class="action-btn" onclick="openStatusModal('${b.id}','${b.status}','${b.reference_code}')">
+      <td><button class="action-btn" onclick="openStatusModal('${b.id}','${b.status}','${b.reference_code}','${b.booking_date || ''}')">
         <i class="fas fa-edit"></i> Update</button></td>
     </tr>`).join('');
 }
@@ -151,7 +152,7 @@ function renderPickupTable(bookings) {
       <td>${b.remaining_balance > 0
         ? `<strong style="color:var(--color-admin-warning)">${formatCurrency(b.remaining_balance)}</strong>`
         : '-'}</td>
-      <td><button class="action-btn" onclick="openStatusModal('${b.id}','done','${b.reference_code}')">
+      <td><button class="action-btn" onclick="openStatusModal('${b.id}','done','${b.reference_code}','${b.booking_date || ''}')">
         <i class="fas fa-check"></i> Mark Picked Up</button></td>
     </tr>`).join('');
 }

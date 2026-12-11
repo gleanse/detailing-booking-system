@@ -14,7 +14,8 @@ const statusFlow = {
   picked_up:   [],
 };
 
-function openStatusModal(bookingId, currentStatus, refCode) {
+function openStatusModal(bookingId, currentStatus, refCode, bookingDate) {
+  AdminLayout.showDateWarning(bookingDate);
   currentAction    = 'status';
   currentBookingId = bookingId;
   selectedStatus   = null;
@@ -53,7 +54,8 @@ function openActionModal(action, bookingId, refCode, amountPaid = 0) {
   currentBookingId = bookingId;
   currentRefCode   = refCode;
   selectedStatus   = action;
-
+  AdminLayout.showDateWarning(null);
+  
   const isCancel   = action === 'cancel';
   const confirmBtn = document.getElementById('modalConfirm');
 
@@ -209,7 +211,7 @@ async function loadBookings() {
 
       if (b.booking_status === 'confirmed' && statusFlow[b.status]?.length) {
         buttons.push(`
-          <button class="action-btn" onclick="openStatusModal('${b.id}','${b.status}','${b.reference_code}')">
+          <button class="action-btn" onclick="openStatusModal('${b.id}','${b.status}','${b.reference_code}','${b.booking_date || ''}')">
             <i class="fas fa-edit"></i> Update
           </button>`);
       }

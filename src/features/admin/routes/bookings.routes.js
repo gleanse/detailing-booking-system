@@ -68,10 +68,12 @@ router.get('/bookings/today', async (req, res) => {
 // GET /api/admin/bookings/pickup-pending
 router.get('/bookings/pickup-pending', async (req, res) => {
   try {
-    const result = await pool.query(`
+        const result = await pool.query(`
       SELECT b.id, b.reference_code, b.guest_name, b.status,
-             s.name AS service_name, p.is_fully_paid, p.remaining_balance
+             s.name AS service_name, p.is_fully_paid, p.remaining_balance,
+             a.date AS booking_date
       FROM bookings b
+      LEFT JOIN availability a ON a.id = b.availability_id
       LEFT JOIN services s ON s.id = b.service_id
       LEFT JOIN payments p ON p.booking_id = b.id
       WHERE b.status = 'done' AND b.booking_status = 'confirmed'
