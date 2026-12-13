@@ -1,0 +1,11 @@
+/* Self-hosted fonts (galing sa node_modules via /fonts/...), walang Google Fonts */
+@import url('/fonts/dm-sans/latin-300.css');
+@import url('/fonts/dm-sans/latin-400.css');
+@import url('/fonts/dm-sans/latin-500.css');
+@import url('/fonts/dm-sans/latin-600.css');
+@import url('/fonts/dm-sans/latin-ext-300.css');
+@import url('/fonts/dm-sans/latin-ext-400.css');
+@import url('/fonts/dm-sans/latin-ext-500.css');
+@import url('/fonts/dm-sans/latin-ext-600.css');
+@import url('/fonts/bebas-neue/latin-400.css');
+@import url('/fonts/bebas-neue/latin-ext-400.css');

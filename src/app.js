@@ -76,6 +76,21 @@ app.use(
   ),
 );
 app.use(
+  '/fontawesome',
+  express.static(path.join(__dirname, '../node_modules/@fortawesome/fontawesome-free')),
+);
+app.use(
+  '/chartjs',
+  express.static(path.join(__dirname, '../node_modules/chart.js/dist')),
+);
+app.use(
+  '/fonts/dm-sans',
+  express.static(path.join(__dirname, '../node_modules/@fontsource/dm-sans')),
+);
+app.use(
+  '/fonts/bebas-neue',
+  express.static(path.join(__dirname, '../node_modules/@fontsource/bebas-neue')),
+);app.use(
   '/gsap',
   express.static(path.join(__dirname, '../node_modules/gsap/dist')),
 );
