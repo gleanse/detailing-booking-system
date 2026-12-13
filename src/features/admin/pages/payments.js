@@ -61,6 +61,8 @@ async function loadPayments(page = 1) {
     // totals galing sa server (lahat ng records, hindi lang sa page na ito)
     setText('statPaidTotal',   formatCurrency(data.totals.paid));
     setText('statUnpaidTotal', formatCurrency(data.totals.balance));
+    setText('statPaidToday',   formatCurrency(data.totals.today));
+    setText('statPaidMonth',   formatCurrency(data.totals.month));
     renderPager(data.pagination);
   } catch (err) {
     cancelSkeleton();
