@@ -3,7 +3,21 @@ AdminLayout.init({ activePage: 'payments', breadcrumb: 'Payments' });
 const { statusBadge, formatCurrency, formatDateTime, skeletonTableRows } = AdminLayout;
 const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
-async function loadPayments() {
+let currentPage = 1;
+let totalPages  = 1;
+
+function renderPager(pagination) {
+  const wrap = document.getElementById('paymentsPager');
+  if (!wrap) return;
+  totalPages = pagination.totalPages;
+  currentPage = pagination.page;
+  wrap.style.display = pagination.totalRows > pagination.pageSize ? 'flex' : 'none';
+  setText('pagerInfo', `Page ${currentPage} of ${totalPages} (${pagination.totalRows} records)`);
+  document.getElementById('pagerPrev').disabled = currentPage <= 1;
+  document.getElementById('pagerNext').disabled = currentPage >= totalPages;
+}
+
+async function loadPayments(page = 1) {
   const tbody = document.getElementById('paymentsTableBody');
 
   const cancelSkeleton = AdminLayout.delayedSkeleton(() => {
@@ -11,23 +25,17 @@ async function loadPayments() {
   });
 
   try {
-    const res  = await fetch('/api/admin/payments');
+    const res  = await fetch(`/api/admin/payments?page=${page}`);
     const data = await res.json();
     cancelSkeleton();
     if (!data.success || !data.data.length) {
       tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-receipt"></i><p>No payment records</p></div></td></tr>`;
+      renderPager(data.pagination || { page: 1, pageSize: 20, totalRows: 0, totalPages: 1 });
       return;
     }
 
-    let totalPaid = 0, totalBalance = 0;
-
     tbody.innerHTML = data.data.map(p => {
       const cancelled = p.booking_status === 'cancelled';
-
-      // refunded na hindi na kasama sa collected
-      if (p.status === 'paid') totalPaid += Number(p.amount_paid || 0);
-      // cancelled na booking, wala nang balance na babayaran
-      if (!cancelled) totalBalance += Number(p.remaining_balance || 0);
 
       const statusCell = (cancelled && p.status === 'paid')
         ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">${statusBadge(p.status)}<span class="status-badge status-pending">Needs refund</span></div>`
@@ -50,13 +58,22 @@ async function loadPayments() {
         </tr>`;
     }).join('');
 
-    setText('statPaidTotal',   formatCurrency(totalPaid));
-    setText('statUnpaidTotal', formatCurrency(totalBalance));
+    // totals galing sa server (lahat ng records, hindi lang sa page na ito)
+    setText('statPaidTotal',   formatCurrency(data.totals.paid));
+    setText('statUnpaidTotal', formatCurrency(data.totals.balance));
+    renderPager(data.pagination);
   } catch (err) {
     cancelSkeleton();
     console.error('Load payments error:', err);
     tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load payments</p></div></td></tr>`;
   }
 }
+
+document.getElementById('pagerPrev')?.addEventListener('click', () => {
+  if (currentPage > 1) loadPayments(currentPage - 1);
+});
+document.getElementById('pagerNext')?.addEventListener('click', () => {
+  if (currentPage < totalPages) loadPayments(currentPage + 1);
+});
 
 loadPayments();

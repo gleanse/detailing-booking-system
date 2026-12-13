@@ -154,6 +154,22 @@ router.patch('/bookings/:id/status', async (req, res) => {
 
     const booking = current.rows[0];
 
+        // pag picked up na, bayad na ang balance (gaya ng staff markFullyPaid)
+    if (status === 'picked_up') {
+      await pool.query(
+        `UPDATE payments
+         SET amount_paid       = COALESCE(amount_paid, 0) + remaining_balance,
+             remaining_balance = 0,
+             is_fully_paid     = true,
+             status            = 'paid',
+             paid_at           = COALESCE(paid_at, NOW())
+         WHERE booking_id = $1
+           AND status <> 'refunded'
+           AND remaining_balance > 0`,
+        [id]
+      );
+    }
+
     await pool.query(
       `UPDATE bookings SET status = $1, updated_at = NOW() WHERE id = $2`,
       [status, id]

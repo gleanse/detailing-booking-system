@@ -404,8 +404,14 @@ const updateFinalPrice = async (bookingId, newPrice, staffId) => {
 const markFullyPaid = async (bookingId, staffId) => {
   await pool.query(
     `UPDATE payments
-     SET remaining_balance = 0, is_fully_paid = true, paid_at = NOW()
-     WHERE booking_id = $1`,
+     SET amount_paid       = COALESCE(amount_paid, 0) + remaining_balance,
+         remaining_balance = 0,
+         is_fully_paid     = true,
+         status            = 'paid',
+         paid_at           = COALESCE(paid_at, NOW())
+     WHERE booking_id = $1
+       AND status <> 'refunded'
+       AND remaining_balance > 0`,
     [bookingId],
   );
   await pool.query(
