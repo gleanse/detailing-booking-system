@@ -1177,3 +1177,7 @@
     filter: none;
   }
 }
+
+@layer components {
+  .status-no_show { background: rgba(156,163,175,0.15); color: #9ca3af; }
+}

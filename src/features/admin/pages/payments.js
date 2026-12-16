@@ -52,7 +52,9 @@ async function loadPayments(page = 1) {
             : '-'}</td>
           <td>${p.is_fully_paid
             ? '<span class="status-badge status-confirmed">Paid in full</span>'
-            : '<span class="status-badge status-pending">Down Payment</span>'}</td>
+            : (p.status === 'paid' && Number(p.amount_paid) > 0)
+              ? '<span class="status-badge status-pending">Down Payment</span>'
+              : '-'}</td>
           <td>${statusCell}</td>
           <td>${formatDateTime(p.paid_at)}</td>
         </tr>`;

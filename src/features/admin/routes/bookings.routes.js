@@ -97,6 +97,8 @@ router.get('/bookings', async (req, res) => {
              p.amount_paid, p.status AS payment_status,
              (b.booking_status = 'confirmed' AND b.status = 'pending'
               AND a.date > CURRENT_DATE) AS can_cancel,
+                           (b.booking_status = 'confirmed' AND b.status = 'pending'
+              AND a.date < CURRENT_DATE) AS can_no_show,
              (b.booking_status = 'cancelled' AND p.status = 'paid'
               AND COALESCE(p.amount_paid, 0) > 0) AS can_refund
       FROM bookings b
@@ -342,6 +344,63 @@ router.post('/bookings/:id/refund', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('POST /bookings/:id/refund error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// POST /api/admin/bookings/:id/no-show (pending pa rin pero lumipas na ang araw)
+router.post('/bookings/:id/no-show', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const found = await client.query(
+      `SELECT b.id, b.status, b.booking_status, b.reference_code,
+              (a.date < CURRENT_DATE) AS is_past
+       FROM bookings b
+       LEFT JOIN availability a ON a.id = b.availability_id
+       WHERE b.id = $1
+       FOR UPDATE OF b`,
+      [req.params.id]
+    );
+
+    if (!found.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Booking not found.' });
+    }
+
+    const b = found.rows[0];
+
+    if (b.booking_status !== 'confirmed' || b.status !== 'pending') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Only pending, confirmed bookings can be marked as no-show.' });
+    }
+
+    if (!b.is_past) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Only bookings whose date has already passed can be marked as no-show.' });
+    }
+
+    await client.query(
+      `UPDATE bookings
+          SET status = 'no_show', updated_by = $2, updated_at = NOW()
+        WHERE id = $1`,
+      [b.id, req.session.user.id]
+    );
+
+    await client.query(
+      `INSERT INTO audit_logs (user_id, action, target_table, target_id, details)
+       VALUES ($1, 'Marked as no-show', 'bookings', $2, $3)`,
+      [req.session.user.id, b.id, `Ref: ${b.reference_code}`]
+    );
+
+    await client.query('COMMIT');
+    res.json({ success: true, message: 'Booking marked as no-show.' });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('POST /bookings/:id/no-show error:', err);
     res.status(500).json({ success: false, message: err.message });
   } finally {
     client.release();

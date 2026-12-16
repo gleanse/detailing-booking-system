@@ -421,6 +421,7 @@ const AdminLayout = (() => {
       admin:       'fas fa-user-shield',
       staff:       'fas fa-user-cog',
       cancelled:   'fas fa-ban',
+      no_show:     'fas fa-user-slash',
       refunded:    'fas fa-undo',
     };
     const icon = icons[status] || 'fas fa-circle';

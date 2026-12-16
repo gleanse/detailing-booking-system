@@ -54,22 +54,27 @@ function openActionModal(action, bookingId, refCode, amountPaid = 0) {
   currentBookingId = bookingId;
   currentRefCode   = refCode;
   selectedStatus   = action;
-  AdminLayout.showDateWarning(null);
-  
+
+  AdminLayout.showDateWarning(null); // para sa status update lang ang babala
   const isCancel   = action === 'cancel';
+  const isNoShow   = action === 'no_show';
   const confirmBtn = document.getElementById('modalConfirm');
 
   document.getElementById('modalTitle').textContent = isCancel
     ? `Cancel booking: ${refCode}`
-    : `Mark as refunded: ${refCode}`;
+    : isNoShow
+      ? `Mark as no-show: ${refCode}`
+      : `Mark as refunded: ${refCode}`;
   document.getElementById('modalPrompt').textContent = isCancel
     ? 'This cancels the booking and frees up its slot. It cannot be undone.'
-    : `Down payment to refund: ${formatCurrency(amountPaid)}. This only records the refund in the system. Send the actual refund manually in Xendit.`;
+    : isNoShow
+      ? 'The customer did not show up. The booking will be marked as No-show and the down payment is kept (not refunded). It cannot be undone.'
+      : `Down payment to refund: ${formatCurrency(amountPaid)}. This only records the refund in the system. Send the actual refund manually in Xendit.`;
   document.getElementById('modalCancel').textContent = 'Back';
   document.getElementById('statusOptions').innerHTML = '';
 
   confirmBtn.style.display = 'inline-flex';
-  confirmBtn.textContent   = isCancel ? 'Cancel Booking' : 'Mark as Refunded';
+  confirmBtn.textContent   = isCancel ? 'Cancel Booking' : isNoShow ? 'Mark No-show' : 'Mark as Refunded';
 
   resetRefInput();
   document.getElementById('refConfirmStep').style.display = 'block';
@@ -167,6 +172,10 @@ document.getElementById('modalConfirm')?.addEventListener('click', async () => {
     url  = `/api/admin/bookings/${currentBookingId}/refund`;
     opts = { method: 'POST' };
   }
+  if (currentAction === 'no_show') {
+    url  = `/api/admin/bookings/${currentBookingId}/no-show`;
+    opts = { method: 'POST' };
+  }
 
   try {
     const res  = await fetch(url, opts);
@@ -219,6 +228,12 @@ async function loadBookings() {
         buttons.push(`
           <button class="action-btn danger" onclick="openActionModal('cancel','${b.id}','${b.reference_code}')">
             <i class="fas fa-ban"></i> Cancel
+          </button>`);
+      }
+      if (b.can_no_show) {
+        buttons.push(`
+          <button class="action-btn danger" onclick="openActionModal('no_show','${b.id}','${b.reference_code}')">
+            <i class="fas fa-user-slash"></i> No-show
           </button>`);
       }
       if (b.can_refund) {
