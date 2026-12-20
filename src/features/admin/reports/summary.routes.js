@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const router = express.Router();
 const pool = require('../../../config/database');
@@ -73,7 +74,7 @@ router.get('/reports/summary', async (req, res) => {
     });
   } catch (err) {
     console.error('GET /reports/summary error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 

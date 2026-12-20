@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const router = express.Router();
@@ -68,7 +69,7 @@ router.get('/accounts', async (req, res) => {
     );
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -198,7 +199,7 @@ router.delete('/accounts/:id', async (req, res) => {
     res.json({ success: true, message: 'Account removed successfully.' });
   } catch (err) {
     console.error('Delete staff error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 

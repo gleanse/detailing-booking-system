@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const router = express.Router();
 const pool = require('../../../config/database');
@@ -12,7 +13,7 @@ router.get('/audit-logs', async (req, res) => {
     `);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 

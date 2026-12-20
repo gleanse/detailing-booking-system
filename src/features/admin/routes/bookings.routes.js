@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const router = express.Router();
@@ -37,7 +38,7 @@ router.get('/bookings/by-date', async (req, res) => {
     res.json({ success: true, data: result.rows });
   } catch (err) {
     console.error('GET /bookings/by-date error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -61,7 +62,7 @@ router.get('/bookings/today', async (req, res) => {
 `);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -81,7 +82,7 @@ router.get('/bookings/pickup-pending', async (req, res) => {
     `);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -122,7 +123,7 @@ router.get('/bookings', async (req, res) => {
     const result = await pool.query(query, params);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -218,7 +219,7 @@ router.patch('/bookings/:id/status', async (req, res) => {
     res.json({ success: true, message: `Status updated to ${status}.` });
   } catch (err) {
     console.error('PATCH /bookings/:id/status error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -278,7 +279,7 @@ router.post('/bookings/:id/cancel', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('POST /bookings/:id/cancel error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   } finally {
     client.release();
   }
@@ -344,7 +345,7 @@ router.post('/bookings/:id/refund', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('POST /bookings/:id/refund error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   } finally {
     client.release();
   }
@@ -401,7 +402,7 @@ router.post('/bookings/:id/no-show', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('POST /bookings/:id/no-show error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   } finally {
     client.release();
   }
@@ -606,7 +607,7 @@ router.post('/bookings/walkin', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('POST /bookings/walkin error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   } finally {
     client.release();
   }
@@ -781,7 +782,7 @@ router.post('/bookings/reschedule', async (req, res) => {
 
   } catch (err) {
     console.error('POST /bookings/reschedule error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 

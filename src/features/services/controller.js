@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../shared/utils/http-error');
 const { getAllServices, getAvailabilityCalendar } = require('./queries');
 
 const getServices = async (req, res) => {
@@ -6,7 +7,7 @@ const getServices = async (req, res) => {
     res.json({ success: true, data: services });
   } catch (error) {
     console.error('Get services error:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendServerError(res, error);
   }
 };
 

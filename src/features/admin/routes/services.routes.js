@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const router = express.Router();
 const path = require('path');
@@ -91,7 +92,7 @@ router.get('/services', async (req, res) => {
     res.json({ success: true, data: result.rows });
   } catch (err) {
     console.error('Get services error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -143,7 +144,7 @@ router.post('/services', async (req, res) => {
     res.status(201).json({ success: true, data: service, message: 'Service created successfully' });
   } catch (err) {
     console.error('Create service error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -207,7 +208,7 @@ router.put('/services/:id', async (req, res) => {
     res.json({ success: true, data: result.rows[0], message: 'Service updated successfully' });
   } catch (err) {
     console.error('Update service error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -230,7 +231,7 @@ router.delete('/services/:id', async (req, res) => {
     }
     res.json({ success: true, message: 'Service deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -244,7 +245,7 @@ router.get('/services/:id/variants', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -292,7 +293,7 @@ router.post('/services/:id/variants', async (req, res) => {
 
     res.status(201).json({ success: true, data: result.rows[0], message: 'Variant added successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -357,7 +358,7 @@ router.put('/services/:serviceId/variants/:variantId', async (req, res) => {
     res.json({ success: true, data: result.rows[0], message: 'Variant updated successfully' });
   } catch (err) {
     console.error('Update variant error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -385,7 +386,7 @@ router.delete('/services/:serviceId/variants/:variantId', async (req, res) => {
 
     res.json({ success: true, message: 'Variant removed' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 

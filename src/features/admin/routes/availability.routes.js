@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const router = express.Router();
 const pool = require('../../../config/database');
@@ -21,7 +22,7 @@ router.get('/availability', async (req, res) => {
     const result = await pool.query(query, params);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -31,7 +32,7 @@ router.get('/closed-dates', async (req, res) => {
     const result = await pool.query(`SELECT * FROM closed_dates ORDER BY created_at DESC`);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -141,7 +142,7 @@ router.post('/availability', async (req, res) => {
     res.status(201).json({ success: true, data: result.rows[0], message: 'Capacity saved successfully' });
   } catch (err) {
     console.error('Create availability error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -245,7 +246,7 @@ router.put('/availability/:id', async (req, res) => {
     res.json({ success: true, data: result.rows[0], message: 'Capacity updated successfully' });
   } catch (err) {
     console.error('Update availability error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -297,7 +298,7 @@ router.delete('/availability/:id', async (req, res) => {
     res.json({ success: true, message: 'Availability entry deleted' });
   } catch (err) {
     console.error('Delete availability error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -335,7 +336,7 @@ router.post('/closed-dates', async (req, res) => {
     res.status(201).json({ success: true, data: result.rows[0], message: 'Closure added successfully' });
   } catch (err) {
     console.error('Create closed date error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -359,7 +360,7 @@ router.delete('/closed-dates/:id', async (req, res) => {
     res.json({ success: true, message: 'Closure deleted successfully' });
   } catch (err) {
     console.error('Delete closed date error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 

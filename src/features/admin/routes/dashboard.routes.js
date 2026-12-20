@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const router = express.Router();
 const pool = require('../../../config/database');
@@ -21,7 +22,7 @@ router.get('/stats/today', async (req, res) => {
 `);
     res.json({ success: true, data: result.rows[0] });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -41,7 +42,7 @@ router.get('/notifications/count', async (req, res) => {
     `);
     res.json({ success: true, count: parseInt(result.rows[0].count) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 
@@ -109,7 +110,7 @@ router.get('/notifications/list', async (req, res) => {
       }
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return sendServerError(res, err);
   }
 });
 

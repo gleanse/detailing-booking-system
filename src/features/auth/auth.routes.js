@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../shared/utils/http-error');
 const express = require('express');
 const router = express.Router();
 const pool = require('../../config/database');
@@ -181,9 +182,7 @@ router.post('/login', async (req, res) => {
     });
   } catch (err) {
     console.error('Login error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 });
 

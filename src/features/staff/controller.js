@@ -1,3 +1,4 @@
+const { sendServerError } = require('../../shared/utils/http-error');
 //CONTROLLER
 const path = require('path');
 const crypto = require('crypto');
@@ -94,9 +95,7 @@ const getBookingsToday = async (req, res) => {
     });
   } catch (err) {
     console.error('Get bookings today error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -108,9 +107,7 @@ const getUpcoming = async (req, res) => {
     res.json({ success: true, ...result });
   } catch (err) {
     console.error('Get upcoming bookings error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -126,9 +123,7 @@ const searchBooking = async (req, res) => {
     res.json({ success: true, booking });
   } catch (err) {
     console.error('Search booking error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -202,9 +197,7 @@ const patchStatus = async (req, res) => {
     res.json({ success: true, booking: updated });
   } catch (err) {
     console.error('Patch status error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -239,9 +232,7 @@ const patchVariant = async (req, res) => {
     res.json({ success: true, ...result });
   } catch (err) {
     console.error('Patch variant error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -303,9 +294,7 @@ const patchFinalPrice = async (req, res) => {
     res.json({ success: true, ...result });
   } catch (err) {
     console.error('Patch final price error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -334,9 +323,7 @@ const patchFullyPaid = async (req, res) => {
     res.json({ success: true, message: 'Booking marked as fully paid' });
   } catch (err) {
     console.error('Patch fully paid error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -346,9 +333,7 @@ const getServices = async (req, res) => {
     res.json({ success: true, services });
   } catch (err) {
     console.error('Get services error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -359,9 +344,7 @@ const getVariants = async (req, res) => {
     res.json({ success: true, variants });
   } catch (err) {
     console.error('Get variants error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -395,9 +378,7 @@ const getDateAvailability = async (req, res) => {
     });
   } catch (err) {
     console.error('Get date availability error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -409,9 +390,7 @@ const getMyInProgress = async (req, res) => {
     res.json({ success: true, bookings });
   } catch (err) {
     console.error('Get my in progress error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -423,9 +402,7 @@ const getStartedBy = async (req, res) => {
     res.json({ success: true, startedBy: staff || null });
   } catch (err) {
     console.error('Get started by error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -529,9 +506,7 @@ const postWalkIn = async (req, res) => {
     });
   } catch (err) {
     console.error('Walk-in create error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -638,9 +613,7 @@ const downloadSlip = async (req, res) => {
     doc.end();
   } catch (err) {
     console.error('Download slip error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -654,9 +627,7 @@ const getBookingByIdHandler = async (req, res) => {
     res.json({ success: true, booking });
   } catch (err) {
     console.error('Get booking by id error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
@@ -666,9 +637,7 @@ const getDoneList = async (req, res) => {
     res.json({ success: true, bookings });
   } catch (err) {
     console.error('Get done list error:', err);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error: ' + err.message });
+    return sendServerError(res, err);
   }
 };
 
