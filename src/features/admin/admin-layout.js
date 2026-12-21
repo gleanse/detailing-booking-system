@@ -32,6 +32,7 @@ const AdminLayout = (() => {
       items: [
         { page: 'services',     icon: 'fas fa-spray-can',      label: 'Services' },
         { page: 'availability', icon: 'fas fa-calendar-alt',   label: 'Availability' },
+        { page: 'customers',    icon: 'fas fa-address-book',   label: 'Customers' },
         { page: 'staff',        icon: 'fas fa-users',          label: 'User' },
         { page: 'reschedule', icon: 'fas fa-calendar-alt', label: 'Reschedule' },
       ]

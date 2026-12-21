@@ -9,7 +9,9 @@ router.use(require('./routes/services.routes'));
 router.use(require('./routes/availability.routes'));
 router.use(require('./routes/accounts.routes'));
 router.use(require('./routes/payments.routes'));
+router.use(require('./routes/customers.routes'));
 router.use(require('./routes/audit.routes'));
 router.use(require('./reports/summary.routes'));
+router.use(require('./reports/revenue.routes'));
 
 module.exports = router;

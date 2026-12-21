@@ -81,3 +81,64 @@ async function exportReport(format, btn) {
 buttons.forEach((btn) =>
   btn.addEventListener('click', () => exportReport(btn.dataset.format, btn))
 );
+
+
+// ---------- Revenue per service ----------
+const revenueBody = document.getElementById('revenueBody');
+const revenueSummary = document.getElementById('revenueSummary');
+const revenueNote = revenueSummary.textContent.trim();
+
+function revEscape(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function loadRevenue() {
+  if (!fromEl.value || !toEl.value || fromEl.value > toEl.value) return;
+
+  revenueBody.innerHTML = AdminLayout.skeletonTableRows(4, 4);
+  try {
+    const qs = new URLSearchParams({ from: fromEl.value, to: toEl.value });
+    const res = await fetch(`/api/admin/reports/revenue-by-service?${qs}`);
+    const data = await res.json();
+
+    if (!data.success) {
+      revenueBody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>${revEscape(data.message || 'Failed to load revenue')}</p></div></td></tr>`;
+      return;
+    }
+
+    const { services, total_revenue, total_bookings } = data.data;
+    revenueSummary.textContent =
+      `${AdminLayout.formatCurrency(total_revenue)} collected from ${total_bookings} booking${total_bookings === 1 ? '' : 's'}. ${revenueNote}`;
+
+    if (!services.length) {
+      revenueBody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><i class="fas fa-chart-pie"></i><p>No collected payments in this date range</p></div></td></tr>`;
+      return;
+    }
+
+    revenueBody.innerHTML = services.map((s) => `
+      <tr>
+        <td><strong>${revEscape(s.service_name)}</strong></td>
+        <td>${s.bookings}</td>
+        <td><strong style="color:#10b981">${AdminLayout.formatCurrency(s.revenue)}</strong></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;height:6px;border-radius:3px;background:var(--color-admin-dark-3);">
+              <div style="width:${s.share}%;height:100%;border-radius:3px;background:#10b981;"></div>
+            </div>
+            <span style="font-size:12px;min-width:44px;text-align:right;">${s.share}%</span>
+          </div>
+        </td>
+      </tr>`).join('');
+  } catch (err) {
+    console.error('Load revenue error:', err);
+    revenueBody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load revenue</p></div></td></tr>`;
+  }
+}
+
+fromEl.addEventListener('change', loadRevenue);
+toEl.addEventListener('change', loadRevenue);
+loadRevenue();

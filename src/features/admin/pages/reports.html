@@ -56,6 +56,25 @@
       </div>
     </div>
   </div>
+
+  <div class="card mt-6">
+    <div class="card-header">
+      <div class="card-title"><i class="fas fa-chart-pie"></i> Revenue per service</div>
+    </div>
+    <p id="revenueSummary" style="padding:0 20px 12px;margin:0;font-size:13px;color:var(--color-admin-muted);">
+      Uses the From / To dates above. Counts collected payments only (cancelled bookings excluded).
+    </p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Service</th><th>Bookings</th><th>Collected</th><th style="min-width:160px;">Share</th></tr>
+        </thead>
+        <tbody id="revenueBody">
+          <tr><td colspan="4"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <script src="/admin/admin-layout.js"></script>
