@@ -99,23 +99,23 @@ function revEscape(value) {
 async function loadRevenue() {
   if (!fromEl.value || !toEl.value || fromEl.value > toEl.value) return;
 
-  revenueBody.innerHTML = AdminLayout.skeletonTableRows(4, 4);
+  revenueBody.innerHTML = AdminLayout.skeletonTableRows(6, 4);
   try {
     const qs = new URLSearchParams({ from: fromEl.value, to: toEl.value });
     const res = await fetch(`/api/admin/reports/revenue-by-service?${qs}`);
     const data = await res.json();
 
     if (!data.success) {
-      revenueBody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>${revEscape(data.message || 'Failed to load revenue')}</p></div></td></tr>`;
+      revenueBody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>${revEscape(data.message || 'Failed to load revenue')}</p></div></td></tr>`;
       return;
     }
 
-    const { services, total_revenue, total_bookings } = data.data;
+    const { services, total_revenue, total_bookings, total_estimated, total_balance } = data.data;
     revenueSummary.textContent =
-      `${AdminLayout.formatCurrency(total_revenue)} collected from ${total_bookings} booking${total_bookings === 1 ? '' : 's'}. ${revenueNote}`;
+      `${AdminLayout.formatCurrency(total_revenue)} collected of ${AdminLayout.formatCurrency(total_estimated)} est. total from ${total_bookings} booking${total_bookings === 1 ? '' : 's'}, ${AdminLayout.formatCurrency(total_balance)} still unpaid. ${revenueNote}`;
 
     if (!services.length) {
-      revenueBody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><i class="fas fa-chart-pie"></i><p>No collected payments in this date range</p></div></td></tr>`;
+      revenueBody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-chart-pie"></i><p>No collected payments in this date range</p></div></td></tr>`;
       return;
     }
 
@@ -123,7 +123,11 @@ async function loadRevenue() {
       <tr>
         <td><strong>${revEscape(s.service_name)}</strong></td>
         <td>${s.bookings}</td>
+        <td>${AdminLayout.formatCurrency(s.estimated_total)}</td>
         <td><strong style="color:#10b981">${AdminLayout.formatCurrency(s.revenue)}</strong></td>
+        <td>${s.balance > 0
+          ? `<strong style="color:var(--color-admin-warning)">${AdminLayout.formatCurrency(s.balance)}</strong>`
+          : '-'}</td>
         <td>
           <div style="display:flex;align-items:center;gap:8px;">
             <div style="flex:1;height:6px;border-radius:3px;background:var(--color-admin-dark-3);">
@@ -135,7 +139,7 @@ async function loadRevenue() {
       </tr>`).join('');
   } catch (err) {
     console.error('Load revenue error:', err);
-    revenueBody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load revenue</p></div></td></tr>`;
+    revenueBody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load revenue</p></div></td></tr>`;
   }
 }
 

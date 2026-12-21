@@ -15,6 +15,10 @@ CREATE TABLE users (
   role VARCHAR(50) DEFAULT 'customer', -- customer, admin, staff
   active_session_id TEXT, -- single-session login (admin/staff)
   active_session_expires TIMESTAMPTZ,
+  is_blocked BOOLEAN NOT NULL DEFAULT false, -- admin blocked this customer from online booking
+  blocked_reason TEXT, -- why the admin blocked the customer, internal only
+  blocked_at TIMESTAMPTZ,
+  blocked_by UUID REFERENCES users(id) NULL, -- admin who blocked the customer
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

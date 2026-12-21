@@ -21,6 +21,11 @@
         <i class="fas fa-search"></i>
         <input type="text" id="customerSearch" placeholder="Search by name, email, or phone...">
       </div>
+        <select class="filter-select" id="customerFilter">
+        <option value="">All Customers</option>
+        <option value="blocked">Blocked</option>
+        <option value="no_show">Repeat no-shows (2+)</option>
+      </select>
     </div>
   </div>
 
@@ -52,21 +57,54 @@
   <div class="modal" style="max-width:720px;width:100%;">
     <div class="modal-header">
       <h3 id="customerModalTitle">Customer</h3>
-      <button class="modal-close" id="customerModalClose"><i class="fas fa-times"></i></button>
+      <button class="modal-close" id="customerModalClose">
+        <i class="fas fa-times"></i>
+      </button>
     </div>
+
     <div class="modal-body">
       <p id="customerModalInfo" style="color:var(--color-admin-text);margin-bottom:12px;word-break:break-word;"></p>
+
+      <p id="customerBlockInfo" style="display:none;margin-bottom:12px;font-size:13px;word-break:break-word;color:var(--color-admin-warning);"></p>
+
+      <div id="blockForm" style="display:none;margin-bottom:12px;">
+        <div class="field-group">
+          <label for="blockReason">Reason for blocking</label>
+          <div class="input-wrap">
+            <input type="text" id="blockReason" maxlength="255" placeholder="e.g. 3 no-shows in a row">
+          </div>
+        </div>
+
+        <span class="field-error" id="blockError"></span>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-danger" id="blockConfirm">
+            <i class="fas fa-ban"></i> Confirm block
+          </button>
+          <button type="button" class="btn-secondary" id="blockCancel">Cancel</button>
+        </div>
+      </div>
+
       <div class="table-wrap">
         <table class="data-table">
           <thead>
-            <tr><th>Ref</th><th>Service</th><th>Date</th><th>Status</th><th>Paid</th></tr>
+            <tr>
+              <th>Ref</th>
+              <th>Service</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Paid</th>
+            </tr>
           </thead>
           <tbody id="customerBookings"></tbody>
         </table>
       </div>
+
       <p id="customerModalNote" style="font-size:12px;color:var(--color-admin-muted);margin:10px 0 0;"></p>
     </div>
+
     <div class="modal-footer">
+      <button class="btn-secondary" id="customerBlockBtn" style="display:none;"></button>
       <button class="btn-secondary" id="customerModalDone">Close</button>
     </div>
   </div>

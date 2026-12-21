@@ -1134,15 +1134,15 @@ async function lockSlot() {
   }
 
   if (json.blocked) {
-    showModal(
-      'Booking Temporarily Blocked',
-      json.message,
-      () => {},
-      'Okay',
-      true,
-    );
-    return false;
-  }
+  showModal(
+    json.accountBlocked ? 'Booking Not Available' : 'Booking Temporarily Blocked',
+    json.message,
+    () => {},
+    'Okay',
+    true,
+  );
+  return false;
+}
 
   if (json.holdLimit) {
     showModal('Too Many Reservations', json.message, () => {}, 'Okay', true);

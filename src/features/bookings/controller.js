@@ -2,6 +2,7 @@
 const path = require('path');
 const redis = require('../../config/redis');
 const { incrementAbuseCounter } = require('../../shared/utils/cron');
+const { isCustomerBlocked } = require('../../shared/utils/customer-block');
 const { cancelHeldBooking } = require('../payments/invoice/cancel');
 const {
   signBookingToken,
@@ -107,6 +108,17 @@ const lockBookingSlot = async (req, res) => {
           message: `Too many cancelled or unused reservations. You are blocked from booking for ${formatWait(ttl)}.`,
         });
       }
+    }
+
+        // account na na-block ng admin
+    if (userId && (await isCustomerBlocked(userId))) {
+      return res.status(403).json({
+        success: false,
+        blocked: true,
+        accountBlocked: true,
+        message:
+          'Your account is currently not allowed to make online bookings. Please contact the shop for help.',
+      });
     }
 
     const booking = await lockSlot({

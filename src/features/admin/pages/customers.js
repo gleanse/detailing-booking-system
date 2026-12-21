@@ -5,6 +5,9 @@ const { statusBadge, formatCurrency, formatDateTime, skeletonTableRows } = Admin
 let currentPage = 1;
 let totalPages = 1;
 let searchTerm = '';
+let filterValue = '';
+let openCustomerId = null;
+let openCustomerBlocked = false;
 let searchTimer = null;
 let customers = [];
 
@@ -14,6 +17,19 @@ function escapeHtml(value) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function customerBadges(c) {
+  const badges = [];
+  if (c.is_blocked) {
+    badges.push('<span class="status-badge status-cancelled"><i class="fas fa-ban"></i>Blocked</span>');
+  }
+  if (c.no_shows >= 2) {
+    badges.push('<span class="status-badge status-pending"><i class="fas fa-user-slash"></i>Repeat no-show</span>');
+  }
+  return badges.length
+    ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${badges.join('')}</div>`
+    : '';
 }
 
 function renderPager(p) {
@@ -36,6 +52,7 @@ async function loadCustomers(page = 1) {
   try {
     const qs = new URLSearchParams({ page });
     if (searchTerm) qs.set('search', searchTerm);
+    if (filterValue) qs.set('filter', filterValue);
     const res = await fetch(`/api/admin/customers?${qs}`);
     const data = await res.json();
     cancelSkeleton();
@@ -43,7 +60,7 @@ async function loadCustomers(page = 1) {
     if (!data.success || !data.data.length) {
       customers = [];
       tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-address-book"></i><p>${
-        searchTerm ? 'No customers match your search' : 'No customers yet'
+        searchTerm || filterValue ? 'No customers match your search' : 'No customers yet'
       }</p></div></td></tr>`;
       renderPager(data.pagination || { page: 1, pageSize: 20, totalRows: 0, totalPages: 1 });
       return;
@@ -55,6 +72,7 @@ async function loadCustomers(page = 1) {
         <td>
           <strong>${escapeHtml(c.name)}</strong><br>
           <span style="font-size:12px;color:var(--color-admin-muted);">${escapeHtml(c.email)}</span>
+          ${customerBadges(c)}
         </td>
         <td>${escapeHtml(c.phone || '-')}</td>
         <td>${c.total_bookings}</td>
@@ -77,6 +95,8 @@ async function loadCustomers(page = 1) {
 async function openCustomer(id) {
   const modal = document.getElementById('customerModal');
   const body = document.getElementById('customerBookings');
+  openCustomerId = id;
+  resetBlockUi();
   document.getElementById('customerModalTitle').textContent = 'Customer';
   document.getElementById('customerModalInfo').textContent = '';
   document.getElementById('customerModalNote').textContent = '';
@@ -94,6 +114,8 @@ async function openCustomer(id) {
     document.getElementById('customerModalTitle').textContent = c.name;
     document.getElementById('customerModalInfo').textContent =
       `${c.email}${c.phone ? ' • ' + c.phone : ''} • ${c.total_bookings} bookings • ${c.no_shows} no-shows • ${formatCurrency(c.total_spent)} spent`;
+
+    renderBlockUi(c);
 
     if (!c.bookings.length) {
       body.innerHTML = `<tr><td colspan="5"><div class="empty-state"><i class="fas fa-calendar-times"></i><p>No bookings yet</p></div></td></tr>`;
@@ -117,6 +139,85 @@ async function openCustomer(id) {
   }
 }
 
+function resetBlockUi() {
+  openCustomerBlocked = false;
+  document.getElementById('customerBlockBtn').style.display = 'none';
+  document.getElementById('customerBlockInfo').style.display = 'none';
+  document.getElementById('blockForm').style.display = 'none';
+  document.getElementById('blockReason').value = '';
+  document.getElementById('blockError').textContent = '';
+}
+
+function renderBlockUi(c) {
+  openCustomerBlocked = c.is_blocked;
+  const btn = document.getElementById('customerBlockBtn');
+  const info = document.getElementById('customerBlockInfo');
+  document.getElementById('blockForm').style.display = 'none';
+  btn.style.display = '';
+  btn.innerHTML = c.is_blocked
+    ? '<i class="fas fa-unlock"></i> Unblock customer'
+    : '<i class="fas fa-ban"></i> Block customer';
+  if (c.is_blocked) {
+    info.style.display = '';
+    info.textContent = `Blocked from online booking${c.blocked_at ? ' since ' + formatDateTime(c.blocked_at) : ''}. Reason: ${c.blocked_reason || '-'}`;
+  } else {
+    info.style.display = 'none';
+  }
+}
+
+async function setBlocked(blocked, reason) {
+  const errorEl = document.getElementById('blockError');
+  const confirmBtn = document.getElementById('blockConfirm');
+  const blockBtn = document.getElementById('customerBlockBtn');
+  errorEl.textContent = '';
+  confirmBtn.disabled = true;
+  blockBtn.disabled = true;
+  try {
+    const res = await fetch(`/api/admin/customers/${encodeURIComponent(openCustomerId)}/block`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ blocked, reason }),
+    });
+    const data = await res.json();
+    if (!data.success) {
+      errorEl.textContent = data.message || 'Failed. Please try again.';
+      if (!blocked) alert(data.message || 'Failed. Please try again.');
+      return;
+    }
+    await openCustomer(openCustomerId);
+    loadCustomers(currentPage);
+  } catch (err) {
+    console.error('Block customer error:', err);
+    errorEl.textContent = 'Network error. Please try again.';
+  } finally {
+    confirmBtn.disabled = false;
+    blockBtn.disabled = false;
+  }
+}
+
+document.getElementById('customerBlockBtn').addEventListener('click', () => {
+  if (openCustomerBlocked) {
+    setBlocked(false, '');
+  } else {
+    document.getElementById('blockForm').style.display = 'block';
+    document.getElementById('customerBlockBtn').style.display = 'none';
+    document.getElementById('blockReason').focus();
+  }
+});
+document.getElementById('blockCancel').addEventListener('click', () => {
+  document.getElementById('blockForm').style.display = 'none';
+  document.getElementById('blockError').textContent = '';
+  document.getElementById('customerBlockBtn').style.display = '';
+});
+document.getElementById('blockConfirm').addEventListener('click', () => {
+  const reason = document.getElementById('blockReason').value.trim();
+  if (reason.length < 3) {
+    document.getElementById('blockError').textContent = 'Please enter a reason (at least 3 characters).';
+    return;
+  }
+  setBlocked(true, reason);
+});
+
 function closeCustomerModal() {
   document.getElementById('customerModal').style.display = 'none';
 }
@@ -138,6 +239,10 @@ document.getElementById('pagerPrev').addEventListener('click', () => {
 });
 document.getElementById('pagerNext').addEventListener('click', () => {
   if (currentPage < totalPages) loadCustomers(currentPage + 1);
+});
+document.getElementById('customerFilter').addEventListener('change', (e) => {
+  filterValue = e.target.value;
+  loadCustomers(1);
 });
 document.getElementById('customerSearch').addEventListener('input', (e) => {
   clearTimeout(searchTimer);

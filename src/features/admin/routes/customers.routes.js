@@ -2,6 +2,7 @@ const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const router = express.Router();
 const pool = require('../../../config/database');
+const { logAudit } = require('../../../shared/utils/audit');
 
 const PAGE_SIZE = 20;
 
@@ -9,6 +10,7 @@ const PAGE_SIZE = 20;
 // madoble ang bilang kung may maraming payment rows ang isang booking.
 const CUSTOMER_SELECT = `
   SELECT u.id, u.name, u.email, u.phone, u.created_at,
+         u.is_blocked, u.blocked_reason, u.blocked_at,
          COALESCE(bs.total_bookings, 0)::int AS total_bookings,
          COALESCE(bs.completed, 0)::int      AS completed,
          COALESCE(bs.cancelled, 0)::int      AS cancelled,
@@ -45,6 +47,9 @@ const mapCustomer = (r) => ({
   email: r.email,
   phone: r.phone,
   created_at: r.created_at,
+  is_blocked: r.is_blocked,
+  blocked_reason: r.blocked_reason,
+  blocked_at: r.blocked_at,
   total_bookings: r.total_bookings,
   completed: r.completed,
   cancelled: r.cancelled,
@@ -53,7 +58,7 @@ const mapCustomer = (r) => ({
   total_spent: Number(r.total_spent),
 });
 
-// GET /api/admin/customers?search=&page=1
+// GET /api/admin/customers?search=&filter=&page=1
 router.get('/customers', async (req, res) => {
   try {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
@@ -62,15 +67,20 @@ router.get('/customers', async (req, res) => {
     // i-escape ang % _ \ para literal ang hanap ng user
     const like = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
 
+    // filter: blocked = na-block ng admin, no_show = 2 o higit pang no-show
+    const filter = String(req.query.filter || '');
+
     const params = [];
     let where = `WHERE u.role = 'customer'`;
     if (search) {
       params.push(like);
       where += ` AND (u.name ILIKE $1 OR u.email ILIKE $1 OR u.phone ILIKE $1)`;
     }
+    if (filter === 'blocked') where += ` AND u.is_blocked = true`;
+    if (filter === 'no_show') where += ` AND COALESCE(bs.no_shows, 0) >= 2`;
 
     const countResult = await pool.query(
-      `SELECT COUNT(*)::int AS total FROM users u ${where}`,
+      `SELECT COUNT(*)::int AS total FROM (${CUSTOMER_SELECT} ${where}) t`,
       params
     );
     const totalRows = countResult.rows[0].total;
@@ -146,6 +156,52 @@ router.get('/customers/:id', async (req, res) => {
     });
   } catch (err) {
     console.error('GET /customers/:id error:', err);
+    return sendServerError(res, err);
+  }
+});
+
+// PATCH /api/admin/customers/:id/block   body: { blocked: true|false, reason }
+// Naka-block = hindi na makaka-book online hanggang i-unblock ng admin.
+router.patch('/customers/:id/block', async (req, res) => {
+  try {
+    const { blocked } = req.body || {};
+    if (typeof blocked !== 'boolean') {
+      return res.status(400).json({ success: false, message: '"blocked" must be true or false.' });
+    }
+    const reason = String((req.body || {}).reason || '').trim().slice(0, 255);
+    if (blocked && reason.length < 3) {
+      return res.status(400).json({ success: false, message: 'Please enter a reason (at least 3 characters).' });
+    }
+
+    const result = await pool.query(
+      `UPDATE users
+          SET is_blocked     = $2::boolean,
+              blocked_reason = CASE WHEN $2::boolean THEN $3 ELSE NULL END,
+              blocked_at     = CASE WHEN $2::boolean THEN NOW() ELSE NULL END,
+              blocked_by     = CASE WHEN $2::boolean THEN $4::uuid ELSE NULL END
+        WHERE id = $1 AND role = 'customer'
+        RETURNING id, name, email, is_blocked`,
+      [req.params.id, blocked, reason, req.session.user.id]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ success: false, message: 'Customer not found.' });
+    }
+
+    const c = result.rows[0];
+    await logAudit(
+      req,
+      blocked ? 'Blocked customer' : 'Unblocked customer',
+      'users',
+      c.id,
+      `${c.name} (${c.email})${blocked ? ` - ${reason}` : ''}`
+    );
+
+    res.json({
+      success: true,
+      message: blocked ? 'Customer blocked from booking.' : 'Customer unblocked.',
+    });
+  } catch (err) {
+    console.error('PATCH /customers/:id/block error:', err);
     return sendServerError(res, err);
   }
 });
