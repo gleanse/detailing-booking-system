@@ -1,3 +1,4 @@
+const redis = require('../../../config/redis');
 const { sendServerError } = require('../../../shared/utils/http-error');
 const express = require('express');
 const bcrypt = require('bcrypt');
@@ -67,7 +68,10 @@ router.get('/accounts', async (req, res) => {
     const result = await pool.query(
       `SELECT id,name,email,role,created_at FROM users WHERE role IN ('admin','staff') ORDER BY created_at DESC`
     );
-    res.json({ success: true, data: result.rows });
+    const keys = result.rows.map((u) => `online:${u.id}`);
+    const flags = keys.length ? await redis.mget(keys) : [];
+    const data = result.rows.map((u, i) => ({ ...u, is_online: Boolean(flags[i]) }));
+    res.json({ success: true, data });
   } catch (err) {
     return sendServerError(res, err);
   }

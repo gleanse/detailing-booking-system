@@ -200,6 +200,7 @@ router.post('/logout', async (req, res) => {
 
   try {
     if (userId) {
+        redis.del(`online:${userId}`).catch(() => {});
       // audit log (bago i-destroy ang session)
       await logAudit(userId, 'Logout', `Logged out from ${req.ip}`);
 

@@ -68,3 +68,7 @@ document.body.insertAdjacentHTML(
     ${STAFF_NAV.map(railItem).join('')}
   </aside>`,
 );
+
+const pingOnline = () => fetch('/api/staff/me').catch(() => {});
+pingOnline();
+setInterval(pingOnline, 30000);

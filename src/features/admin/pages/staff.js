@@ -100,8 +100,11 @@ async function loadStaff() {
       <tr>
         <td>
           <div style="display:flex;align-items:center;gap:10px;">
-            <div class="user-avatar" style="width:32px;height:32px;font-size:12px;border-radius:8px;">
-              ${escapeHtml((u.name || '?')[0].toUpperCase())}
+            <div style="position:relative;flex-shrink:0;">
+              <div class="user-avatar" style="width:32px;height:32px;font-size:12px;border-radius:8px;">
+                ${escapeHtml((u.name || '?')[0].toUpperCase())}
+              </div>
+              ${u.is_online ? '<span title="Online" style="position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #161616;"></span>' : ''}
             </div>
             <strong>${escapeHtml(u.name)}</strong>
           </div>
@@ -296,3 +299,4 @@ async function init() {
 }
 
 init();
+setInterval(loadStaff, 30000);

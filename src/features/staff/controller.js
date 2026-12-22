@@ -68,6 +68,8 @@ const getMe = (req, res) => {
 };
 
 const logout = (req, res) => {
+  const userId = req.session?.user?.id;
+  if (userId) redis.del(`online:${userId}`).catch(() => {});
   req.session.destroy((err) => {
     if (err) {
       return res.status(500).json({ success: false, message: 'Logout failed' });

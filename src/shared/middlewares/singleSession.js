@@ -1,4 +1,5 @@
 const pool = require('../../config/database');
+const redis = require('../../config/redis');
 
 module.exports = async function singleSession(req, res, next) {
   const u = req.session?.user;
@@ -15,6 +16,7 @@ module.exports = async function singleSession(req, res, next) {
         res.status(401).json({ success: false, message: 'Session ended.' })
       );
     }
+    redis.set(`online:${u.id}`, '1', 'EX', 90).catch(() => {});
 
     next();
   } catch (e) {
