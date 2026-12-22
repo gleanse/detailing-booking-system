@@ -128,7 +128,7 @@ function renderTodayTable(bookings) {
   tbody.innerHTML = bookings.map(b => `
     <tr>
       <td><strong>${b.reference_code || '-'}</strong></td>
-      <td><strong>${b.guest_name || b.user_name || '-'}</strong><br><small>${b.guest_email || ''}</small></td>
+       <td><strong>${safeHtml(b.guest_name || b.user_name || '-')}</strong><br><small>${safeHtml(b.guest_email || '')}</small></td>
       <td>${b.service_name || '-'} ${b.variant_name ? `<small>(${b.variant_name})</small>` : ''}</td>
       <td>${b.payment_method === 'cash'
         ? '<span class="status-badge status-staff">Cash</span>'
@@ -144,7 +144,7 @@ function renderPickupTable(bookings) {
   tbody.innerHTML = bookings.map(b => `
     <tr>
       <td><strong>${b.reference_code || '-'}</strong></td>
-      <td><strong>${b.guest_name || '-'}</strong></td>
+      <td><strong>${safeHtml(b.guest_name || '-')}</strong></td>
       <td>${b.service_name || '-'}</td>
       <td>${b.is_fully_paid
         ? '<span class="status-badge status-paid">Fully Paid</span>'

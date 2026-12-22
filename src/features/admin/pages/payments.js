@@ -44,7 +44,7 @@ async function loadPayments(page = 1) {
       return `
         <tr>
           <td><strong>${p.reference_code || '-'}</strong></td>
-          <td>${p.guest_name || p.user_name || '-'}</td>
+         <td>${safeHtml(p.guest_name || p.user_name || '-')}</td>
           <td>${formatCurrency(p.amount)}</td>
           <td><strong style="color:#10b981">${formatCurrency(p.amount_paid)}</strong></td>
           <td>${!cancelled && p.remaining_balance > 0

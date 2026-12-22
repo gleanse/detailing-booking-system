@@ -1,3 +1,9 @@
+function safeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
 (() => {
   const originalFetch = window.fetch;
   let redirecting = false;

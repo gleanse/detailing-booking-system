@@ -246,7 +246,7 @@ async function loadBookings() {
       return `
         <tr>
           <td><strong>${b.reference_code || '-'}</strong></td>
-          <td><strong>${b.guest_name || b.user_name || '-'}</strong><br><small>${b.guest_email || ''}</small></td>
+          <td><strong>${safeHtml(b.guest_name || b.user_name || '-')}</strong><br><small>${safeHtml(b.guest_email || '')}</small></td>
           <td>${b.service_name || '-'} ${b.variant_name ? `<small>(${b.variant_name})</small>` : ''}</td>
           <td>${formatDate(b.booking_date)}</td>
           <td>${formatCurrency(b.total_price || b.variant_price)}</td>

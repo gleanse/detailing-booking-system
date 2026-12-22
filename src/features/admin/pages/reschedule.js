@@ -175,7 +175,7 @@
           <input type="checkbox" class="rs-cb" data-id="${b.id}" id="rscb_${b.id}"
             onclick="event.stopPropagation(); onCbChange()">
           <div class="rs-bk-info">
-            <div class="rs-bk-name">${b.guest_name || b.user_name || 'Guest'}</div>
+          <div class="rs-bk-name">${safeHtml(b.guest_name || b.user_name || 'Guest')}</div>
             <div class="rs-bk-meta">${b.service_name || ''}${b.variant_name ? ` · ${b.variant_name}` : ''}</div>
             <div class="rs-bk-ref">${b.reference_code || ''}</div>
           </div>
