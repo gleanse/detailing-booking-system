@@ -170,36 +170,53 @@ router.put('/accounts/:id', async (req, res) => {
 });
 
 router.delete('/accounts/:id', async (req, res) => {
+  const { id } = req.params;
+  if (req.session?.user?.role !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Only admins can remove accounts.' });
+  }
+  if (req.session.user.id === id) {
+    return res.status(400).json({ success: false, message: 'You cannot remove your own account.' });
+  }
+
+  const client = await pool.connect();
   try {
-    const { id } = req.params;
-
-    // Prevent self-deletion
-    if (req.session?.user?.id === id) {
-      return res.status(400).json({ success: false, message: 'You cannot remove your own account.' });
-    }
-
-    const result = await pool.query(
-      `DELETE FROM users WHERE id = $1 AND role IN ('admin','staff') RETURNING id, name`,
+    await client.query('BEGIN');
+    const found = await client.query(
+      `SELECT name FROM users WHERE id = $1 AND role IN ('admin','staff') FOR UPDATE`,
       [id]
     );
-
-    if (!result.rows.length) {
+    if (!found.rows.length) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ success: false, message: 'Account not found.' });
     }
+    const { name } = found.rows[0];
 
-    const staffId = req.session?.user?.id || null;
-    if (staffId) {
-      await pool.query(
-        `INSERT INTO audit_logs (user_id, action, target_table, target_id, details)
-         VALUES ($1, 'Deleted staff account', 'users', $2, $3)`,
-        [staffId, id, `Account "${result.rows[0].name}" deleted`]
-      );
-    }
+    // tanggalin muna ang link sa history; itinatabi ang pangalan sa audit details
+    await client.query(
+      `UPDATE audit_logs
+          SET details = CONCAT(details, ' [by ', $2::text, ']'), user_id = NULL
+        WHERE user_id = $1`,
+      [id, name]
+    );
+    await client.query('UPDATE bookings SET updated_by = NULL WHERE updated_by = $1', [id]);
+    await client.query('UPDATE booking_status_logs SET changed_by = NULL WHERE changed_by = $1', [id]);
+    await client.query('UPDATE payments SET refunded_by = NULL WHERE refunded_by = $1', [id]);
+    await client.query('UPDATE users SET blocked_by = NULL WHERE blocked_by = $1', [id]);
+    await client.query('DELETE FROM users WHERE id = $1', [id]);
 
-    res.json({ success: true, message: 'Account removed successfully.' });
+    await client.query(
+      `INSERT INTO audit_logs (user_id, action, target_table, target_id, details)
+       VALUES ($1, 'Deleted staff account', 'users', $2, $3)`,
+      [req.session.user.id, id, `Account "${name}" deleted`]
+    );
+    await client.query('COMMIT');
+    res.json({ success: true, message: 'Account removed.' });
   } catch (err) {
-    console.error('Delete staff error:', err);
+    await client.query('ROLLBACK');
+    console.error('DELETE /accounts/:id error:', err);
     return sendServerError(res, err);
+  } finally {
+    client.release();
   }
 });
 
