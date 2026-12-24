@@ -13,5 +13,6 @@ router.use(require('./routes/customers.routes'));
 router.use(require('./routes/audit.routes'));
 router.use(require('./reports/summary.routes'));
 router.use(require('./reports/revenue.routes'));
+router.use(require('./reports/sales.routes'));
 
 module.exports = router;
