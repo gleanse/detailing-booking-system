@@ -45,8 +45,8 @@
 
       totalEl.textContent = 'Total sales: ' + peso(trend.reduce((sum, r) => sum + r.total, 0));
       body.innerHTML = [
-        ['Cancelled (hindi pa na-refund)', cancelled],
-        ['No-show (down payment na naiwan)', no_show],
+        ['Cancelled (not yet refunded)', cancelled],
+        ['No-show (remaining down payment)', no_show],
         ['Refunded', refunded],
       ].map(([label, v]) => `<tr><td>${label}</td><td>${v.count}</td><td>${peso(v.amount)}</td></tr>`).join('');
 
