@@ -1,4 +1,5 @@
 const { sendServerError } = require('../../../shared/utils/http-error');
+const escapeHtml = require('../../../shared/utils/escape-html');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const router = express.Router();
@@ -575,7 +576,7 @@ router.post('/bookings/walkin', async (req, res) => {
           html: `
             <div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px;">
               <h2 style="color:#dc2626;">Herco Detailing Garage</h2>
-              <p>Hi <strong>${guest_name}</strong>,</p>
+              <p>Hi <strong>${escapeHtml(guest_name)}</strong>,</p>
               <p>Your walk-in booking has been confirmed${is_future_date ? ' for a future date' : ''}.</p>
               <table style="width:100%;border-collapse:collapse;margin:16px 0;">
                 <tr><td style="padding:8px;border:1px solid #e5e7eb;color:#6b7280;">Reference</td>
@@ -740,7 +741,7 @@ router.post('/bookings/reschedule', async (req, res) => {
             html: `
               <div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px;">
                 <h2 style="color:#dc2626;">Herco Detailing Garage</h2>
-                <p>Hi <strong>${b.guest_name}</strong>,</p>
+                <p>Hi <strong>${escapeHtml(b.guest_name)}</strong>,</p>
                 <p>Your booking has been rescheduled by our team.</p>
                 <table style="width:100%;border-collapse:collapse;margin:16px 0;">
                   <tr>

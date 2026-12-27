@@ -1,4 +1,5 @@
 const { BrevoClient } = require('@getbrevo/brevo');
+const escapeHtml = require('./escape-html');
 
 const brevo = new BrevoClient({
   apiKey: process.env.BREVO_API_KEY,
@@ -147,7 +148,7 @@ const sendBookingConfirmationEmail = async (booking) => {
               <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:14px;margin-bottom:14px;">
                 <tr>
                   <td style="font-size:12px;color:rgba(255,255,255,0.4);">Name</td>
-                  <td align="right" style="font-size:13px;color:#ffffff;">${guest_name}</td>
+                  <td align="right" style="font-size:13px;color:#ffffff;">${escapeHtml(guest_name)}</td>
                 </tr>
               </table>
 
@@ -274,8 +275,8 @@ const sendEmailVerificationEmail = async ({
     ? 'Verify Your Email to Finish Signing Up'
     : 'Verify Your New Email Address';
   const intro = isSignup
-    ? `Hi ${name}, welcome to Herco Detailing Garage. Enter the code below to verify your email and finish creating your account.`
-    : `Hi ${name}, enter the code below to verify your new email address.`;
+    ? `Hi ${escapeHtml(name)}, welcome to Herco Detailing Garage. Enter the code below to verify your email and finish creating your account.`
+    : `Hi ${escapeHtml(name)}, enter the code below to verify your new email address.`;
 
   const html = `
 <!DOCTYPE html>
@@ -386,7 +387,7 @@ const sendPasswordResetEmail = async ({ email, name, otp }) => {
               <p style="margin:0 0 4px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.4);">Password Reset</p>
               <h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#ffffff;">Reset Your Password</h1>
               <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">
-                Hi ${name}, enter the code below to reset your password. This code expires in 10 minutes.
+                Hi ${escapeHtml(name)}, enter the code below to reset your password. This code expires in 10 minutes.
               </p>
             </td>
           </tr>
@@ -494,7 +495,7 @@ const sendBookingInProgressEmail = async ({
       <div style="display:inline-block;background-color:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);border-radius:50%;width:72px;height:72px;line-height:72px;text-align:center;font-size:28px;">&#9881;</div>
       <p style="margin:16px 0 4px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#60a5fa;">In Progress</p>
       <h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#ffffff;">Work Has Started</h1>
-      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${name}, our team has started working on your motorcycle. We'll notify you once it's done.</p>
+      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${escapeHtml(name)}, our team has started working on your motorcycle. We'll notify you once it's done.</p>
     </td></tr>
     <tr><td style="background-color:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px;">
       <p style="margin:0 0 16px;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.3);">Booking Details</p>
@@ -529,7 +530,7 @@ const sendBookingDoneEmail = async ({
       <div style="display:inline-block;background-color:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);border-radius:50%;width:72px;height:72px;line-height:72px;text-align:center;font-size:32px;color:#4ade80;">&#10003;</div>
       <p style="margin:16px 0 4px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#4ade80;">Done</p>
       <h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#ffffff;">Your Motorcycle Is Ready!</h1>
-      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${name}, your motorcycle is ready for pickup. Please come to the garage at your earliest convenience and present your QR code.</p>
+      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${escapeHtml(name)}, your motorcycle is ready for pickup. Please come to the garage at your earliest convenience and present your QR code.</p>
     </td></tr>
     <tr><td style="background-color:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px;">
       <p style="margin:0 0 16px;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.3);">Booking Details</p>
@@ -564,7 +565,7 @@ const sendBookingPickedUpEmail = async ({
       <div style="display:inline-block;background-color:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:50%;width:72px;height:72px;line-height:72px;text-align:center;font-size:24px;color:rgba(255,255,255,0.6);">&#10003;&#10003;</div>
       <p style="margin:16px 0 4px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.4);">Complete</p>
       <h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#ffffff;">Booking Complete</h1>
-      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${name}, your motorcycle has been picked up. Thank you for choosing Herco Detailing Garage!</p>
+      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${escapeHtml(name)}, your motorcycle has been picked up. Thank you for choosing Herco Detailing Garage!</p>
     </td></tr>
     <tr><td style="background-color:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px;">
       <p style="margin:0 0 16px;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.3);">Booking Summary</p>
@@ -599,7 +600,7 @@ const sendBookingReminderEmail = async ({
       <div style="display:inline-block;background-color:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);border-radius:50%;width:72px;height:72px;line-height:72px;text-align:center;font-size:28px;">&#128197;</div>
       <p style="margin:16px 0 4px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#fbbf24;">Reminder</p>
       <h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#ffffff;">You Have a Booking Today</h1>
-      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${name}, this is a friendly reminder that your booking at Herco Detailing Garage is scheduled for today. Please bring your motorcycle and present your QR code or reference number when you arrive.</p>
+      <p style="margin:12px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:360px;">Hi ${escapeHtml(name)}, this is a friendly reminder that your booking at Herco Detailing Garage is scheduled for today. Please bring your motorcycle and present your QR code or reference number when you arrive.</p>
     </td></tr>
     <tr><td style="background-color:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px;">
       <p style="margin:0 0 16px;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.3);">Booking Details</p>
