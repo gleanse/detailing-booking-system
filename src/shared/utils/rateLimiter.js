@@ -1,6 +1,7 @@
 const redis = require('../../config/redis');
 
-const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = 5; // per IP
+const MAX_EMAIL_ATTEMPTS = 50; // per email, mas mataas para hindi madaling ma-lock out ang may-ari
 const WINDOW_SECONDS = 15 * 60; // 15 minutes
 const BLOCK_SECONDS = 15 * 60;
 
@@ -25,7 +26,7 @@ async function checkLoginBlock(identifier) {
   }
 }
 
-async function recordFailedAttempt(identifier) {
+async function recordFailedAttempt(identifier, maxAttempts = MAX_ATTEMPTS) {
   try {
     const key = loginAttemptKey(identifier);
     const attempts = await redis.incr(key);
@@ -34,7 +35,7 @@ async function recordFailedAttempt(identifier) {
       await redis.expire(key, WINDOW_SECONDS);
     }
 
-    if (attempts >= MAX_ATTEMPTS) {
+    if (attempts >= maxAttempts) {
       await redis.set(loginBlockKey(identifier), '1', 'EX', BLOCK_SECONDS);
       await redis.del(key); // i-reset yung counter pagkatapos i-block
     }
@@ -55,4 +56,9 @@ async function clearLoginAttempts(identifier) {
   }
 }
 
-module.exports = { checkLoginBlock, recordFailedAttempt, clearLoginAttempts };
+module.exports = {
+  checkLoginBlock,
+  recordFailedAttempt,
+  clearLoginAttempts,
+  MAX_EMAIL_ATTEMPTS,
+};

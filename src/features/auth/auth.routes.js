@@ -4,7 +4,12 @@ const router = express.Router();
 const pool = require('../../config/database');
 const bcrypt = require('bcrypt');
 const path = require('path');
-const { checkLoginBlock, recordFailedAttempt, clearLoginAttempts } = require('../../shared/utils/rateLimiter');
+const {
+  checkLoginBlock,
+  recordFailedAttempt,
+  clearLoginAttempts,
+  MAX_EMAIL_ATTEMPTS,
+} = require('../../shared/utils/rateLimiter');
 const redis = require('../../config/redis');
 
 // Audit helper: hindi niya ipapa-fail ang login/logout kapag nag-error
@@ -67,7 +72,7 @@ router.post('/login', async (req, res) => {
     );
 
     if (result.rows.length === 0) {
-      await recordFailedAttempt(normalizedEmail);
+      await recordFailedAttempt(normalizedEmail, MAX_EMAIL_ATTEMPTS);
       await recordFailedAttempt(ip);
       return res
         .status(401)
@@ -84,7 +89,7 @@ router.post('/login', async (req, res) => {
     // check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      await recordFailedAttempt(normalizedEmail);
+      await recordFailedAttempt(normalizedEmail, MAX_EMAIL_ATTEMPTS);
       await recordFailedAttempt(ip);
       return res
         .status(401)
