@@ -5,6 +5,11 @@ const bcrypt = require('bcrypt');
 const router = express.Router();
 const pool = require('../../../config/database');
 const { logAudit } = require('../../../shared/utils/audit');
+const {
+  checkLoginBlock,
+  recordFailedAttempt,
+  clearLoginAttempts,
+} = require('../../../shared/utils/rateLimiter');
 
 // POST /api/admin/accounts
 router.post('/accounts', async (req, res) => {
@@ -180,6 +185,30 @@ router.delete('/accounts/:id', async (req, res) => {
   }
   if (req.session.user.id === id) {
     return res.status(400).json({ success: false, message: 'You cannot remove your own account.' });
+  }
+
+  // hingin ulit ang password ng admin bago magbura
+  // 403 (hindi 401) ang sagot sa mali, kasi nire-redirect ng admin page sa login ang 401
+  try {
+    const { password } = req.body || {};
+    if (typeof password !== 'string' || !password) {
+      return res.status(400).json({ success: false, message: 'Enter your password.' });
+    }
+
+    const limitKey = `delete_account:${req.session.user.id}`;
+    if ((await checkLoginBlock(limitKey)).blocked) {
+      return res.status(429).json({ success: false, message: 'Too many wrong passwords. Try again later.' });
+    }
+
+    const me = await pool.query('SELECT password FROM users WHERE id = $1', [req.session.user.id]);
+    if (!me.rows[0] || !(await bcrypt.compare(password, me.rows[0].password))) {
+      await recordFailedAttempt(limitKey);
+      return res.status(403).json({ success: false, message: 'Incorrect password.' });
+    }
+    await clearLoginAttempts(limitKey);
+  } catch (err) {
+    console.error('Delete account password check:', err);
+    return sendServerError(res, err);
   }
 
   const client = await pool.connect();

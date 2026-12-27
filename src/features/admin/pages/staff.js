@@ -256,6 +256,8 @@ function openDeleteStaff(id, name) {
   deletingStaffId = id;
   document.getElementById('deleteStaffMsg').textContent =
     `Remove the account for "${name}"? This cannot be undone.`;
+  document.getElementById('delete_password').value = '';
+  clearErr('delete_password');
   openOverlay('deleteStaffModal');
 }
 
@@ -267,24 +269,32 @@ document.getElementById('deleteStaffModal').addEventListener('click', e => {
 document.getElementById('deleteStaffConfirm').addEventListener('click', async () => {
   if (!deletingStaffId) return;
   const btn = document.getElementById('deleteStaffConfirm');
+  const password = document.getElementById('delete_password').value;
+  if (!password) return setErr('delete_password', 'Enter your password');
+  clearErr('delete_password');
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Removing...';
 
   try {
-    const res  = await fetch(`/api/admin/accounts/${deletingStaffId}`, { method: 'DELETE' });
+    const res  = await fetch(`/api/admin/accounts/${deletingStaffId}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
     const data = await res.json();
     if (data.success) {
       closeOverlay('deleteStaffModal');
+      deletingStaffId = null;
       loadStaff();
     } else {
-      alert('Failed to remove: ' + (data.message || 'Unknown error'));
+      // bukas pa rin ang modal para makapag-type ulit
+      setErr('delete_password', data.message || 'Failed to remove');
     }
   } catch (err) {
     alert('Network error. Try again.');
   } finally {
     btn.disabled = false;
     btn.innerHTML = '<i class="fas fa-user-times"></i> Remove';
-    deletingStaffId = null;
   }
 });
 

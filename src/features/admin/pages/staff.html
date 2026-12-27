@@ -110,6 +110,11 @@
     <div class="confirm-icon"><i class="fas fa-user-times"></i></div>
     <h4>Remove Account?</h4>
     <p id="deleteStaffMsg">This will permanently remove the account.</p>
+    <div class="m-field" style="text-align:left">
+      <label for="delete_password"><i class="fas fa-lock"></i> Your Password</label>
+      <input type="password" id="delete_password" placeholder="Enter your password to confirm" autocomplete="new-password">
+      <span class="field-err" id="delete_passwordErr"></span>
+    </div>
     <div class="confirm-btns">
       <button class="btn-secondary" id="deleteStaffCancel">Cancel</button>
       <button class="btn-danger" id="deleteStaffConfirm"><i class="fas fa-user-times"></i> Remove</button>
