@@ -118,13 +118,13 @@ const singleSession = require('./shared/middlewares/singleSession');
 
 const demoNotice = require('./shared/middlewares/demoNotice');
 
+// single-session check (admin/staff pages at API, hindi /api/auth)
+app.use(['/admin', '/staff', '/api/admin', '/api/staff'], singleSession);
+
 // PAGE routes
 app.use(demoNotice);
 app.use('/', pagesRouter);
 
-// single-session check (admin/staff API lang, hindi /api/auth)
-app.use('/api/admin', singleSession);
-app.use('/api/staff', singleSession);
 
 // API routes
 app.use('/api', apiRouter);

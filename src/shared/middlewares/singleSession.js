@@ -12,9 +12,13 @@ module.exports = async function singleSession(req, res, next) {
     );
 
     if (!r.rows[0] || r.rows[0].active_session_id !== req.sessionID) {
-      return req.session.destroy(() =>
-        res.status(401).json({ success: false, message: 'Session ended.' })
-      );
+      return req.session.destroy(() => {
+  // page sa browser: balik sa login; API: 401
+    if (!req.originalUrl.startsWith('/api') && req.accepts(['json', 'html']) === 'html') {
+    return res.redirect('/auth/login');
+    }
+    res.status(401).json({ success: false, message: 'Session ended.' });
+    });
     }
     redis.set(`online:${u.id}`, '1', 'EX', 90).catch(() => {});
 
