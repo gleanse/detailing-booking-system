@@ -1,5 +1,6 @@
 const { sendServerError } = require('../../../shared/utils/http-error');
 const escapeHtml = require('../../../shared/utils/escape-html');
+const { toText, toMoney, isDate, isEmail } = require('../../../shared/utils/validate');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const router = express.Router();
@@ -410,7 +411,55 @@ router.post('/bookings/:id/no-show', async (req, res) => {
 });
 
 // POST /api/admin/bookings/walkin
+// check at linis ng walk-in input; error message ang ibabalik kung may mali
+function checkWalkIn(body) {
+  const name = toText(body.guest_name, 100, 2);
+  // letters (kasama ñ), space, tuldok, apostrophe, at gitling lang
+  if (name === null || !/^\p{L}[\p{L}\p{M} .'’-]*$/u.test(name)) {
+    return 'Enter a valid name (letters only, 2 to 100 characters)';
+  }
+  const phone = toText(body.guest_phone, 11, 11);
+  if (phone === null || !/^09\d{9}$/.test(phone)) {
+    return 'Enter a valid mobile number (11 digits, starts with 09)';
+  }
+  body.guest_name = name;
+  body.guest_phone = phone;
+
+  if (body.guest_email) {
+    const email = toText(body.guest_email, 255);
+    if (email === null || !isEmail(email)) return 'Enter a valid email address';
+    body.guest_email = email.toLowerCase();
+  }
+
+  const optional = [
+    ['motorcycle_plate', 'Plate number', 20],
+    ['motorcycle_color', 'Color', 50],
+    ['motorcycle_model', 'Model', 50],
+    ['motorcycle_description', 'Description', 500],
+  ];
+  for (const [key, label, max] of optional) {
+    if (!body[key]) continue;
+    const text = toText(body[key], max, 0);
+    if (text === null) return `${label} must be ${max} characters or less`;
+    body[key] = text;
+  }
+
+  if (!isDate(body.booking_date)) return 'Invalid booking date.';
+  const dp = body.down_payment;
+  if (dp !== undefined && dp !== null && dp !== '' && toMoney(dp) === null) {
+    return 'Down payment must be a number greater than 0, or leave it empty';
+  }
+  return null;
+}
+
 router.post('/bookings/walkin', async (req, res) => {
+  const { guest_name: n, guest_phone: p, service_id: s, variant_id: v, booking_date: d } = req.body;
+  if (!n || !p || !s || !v || !d) {
+    return res.status(400).json({ success: false, message: 'Missing required fields.' });
+  }
+  const invalid = checkWalkIn(req.body);
+  if (invalid) return res.status(400).json({ success: false, message: invalid });
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -477,7 +526,8 @@ router.post('/bookings/walkin', async (req, res) => {
     const queue_number = await getNextQueueNumber(client, av.id);
 
     const variantResult = await client.query(
-      'SELECT price FROM service_variants WHERE id = $1', [variant_id]
+      'SELECT price FROM service_variants WHERE id = $1 AND service_id = $2 AND is_active = true',
+      [variant_id, service_id]
     );
     if (!variantResult.rows.length) {
       await client.query('ROLLBACK');
