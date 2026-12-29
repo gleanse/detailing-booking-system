@@ -1,4 +1,5 @@
 const { sendServerError } = require('../../shared/utils/http-error');
+const { toText, toMoney, isDate, isEmail } = require('../../shared/utils/validate');
 //CONTROLLER
 const path = require('path');
 const crypto = require('crypto');
@@ -203,6 +204,55 @@ const patchStatus = async (req, res) => {
   }
 };
 
+// check at linis ng walk-in input; error message ang ibabalik kung may mali
+const checkWalkIn = (body) => {
+  const name = toText(body.guestName, 100, 2);
+  // letters (kasama ñ), space, tuldok, apostrophe, at gitling lang
+  if (name === null || !/^\p{L}[\p{L}\p{M} .'’-]*$/u.test(name)) {
+    return 'Enter a valid name (letters only, 2 to 100 characters)';
+  }
+  body.guestName = name;
+
+  if (body.guestPhone) {
+    const phone = toText(body.guestPhone, 11, 11);
+    if (phone === null || !/^09\d{9}$/.test(phone)) {
+      return 'Enter a valid mobile number (11 digits, starts with 09)';
+    }
+    body.guestPhone = phone;
+  }
+
+  if (body.guestEmail) {
+    const email = toText(body.guestEmail, 255);
+    if (email === null || !isEmail(email)) return 'Enter a valid email address';
+    body.guestEmail = email.toLowerCase();
+  }
+
+  const plate = toText(body.motorcyclePlate, 20);
+  if (plate === null) return 'Plate number must be 1 to 20 characters';
+  body.motorcyclePlate = plate;
+
+  const optional = [
+    ['motorcycleColor', 'Color', 50],
+    ['motorcycleModel', 'Model', 50],
+    ['motorcycleDescription', 'Description', 500],
+  ];
+  for (const [key, label, max] of optional) {
+    if (!body[key]) continue;
+    const text = toText(body[key], max, 0);
+    if (text === null) return `${label} must be ${max} characters or less`;
+    body[key] = text;
+  }
+
+  if (!isDate(body.date)) return 'Enter a valid date';
+  if (body.date < todayInManila()) return 'Booking date cannot be in the past';
+
+  const dp = body.downPayment;
+  if (dp !== undefined && dp !== null && dp !== '' && toMoney(dp) === null) {
+    return 'Down payment must be a number greater than 0, or leave it empty';
+  }
+  return null;
+};
+
 const patchVariant = async (req, res) => {
   try {
     const { id } = req.params;
@@ -214,6 +264,24 @@ const patchVariant = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: 'Booking not found' });
+    }
+
+    if (booking.booking_status === 'cancelled') {
+      return res
+        .status(400)
+        .json({ success: false, message: 'This booking is cancelled' });
+    }
+    if (booking.status === 'picked_up' || booking.is_fully_paid) {
+      return res.status(400).json({
+        success: false,
+        message: 'This booking is already settled, the variant can no longer be changed',
+      });
+    }
+    // dapat sa service ng booking ang variant
+    if ((await getVariantPrice(variantId, booking.service_id)) === null) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'Variant not found' });
     }
 
     const result = await updateVariant(id, variantId, staffId);
@@ -410,6 +478,12 @@ const getStartedBy = async (req, res) => {
 
 const postWalkIn = async (req, res) => {
   try {
+    const required = ['serviceId', 'variantId', 'date', 'guestName', 'motorcyclePlate'];
+    if (required.every((key) => req.body[key])) {
+      const invalid = checkWalkIn(req.body);
+      if (invalid) return res.status(400).json({ success: false, message: invalid });
+    }
+
     const {
       serviceId,
       variantId,
@@ -450,7 +524,7 @@ const postWalkIn = async (req, res) => {
       });
     }
 
-    const totalPrice = await getVariantPrice(variantId);
+    const totalPrice = await getVariantPrice(variantId, serviceId);
     if (totalPrice === null) {
       return res
         .status(400)

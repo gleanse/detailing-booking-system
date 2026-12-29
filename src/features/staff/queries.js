@@ -452,10 +452,11 @@ const getAllActiveServices = async () => {
   return result.rows;
 };
 
-const getVariantPrice = async (variantId) => {
+const getVariantPrice = async (variantId, serviceId) => {
   const result = await pool.query(
-    `SELECT price FROM service_variants WHERE id = $1`,
-    [variantId],
+    `SELECT price FROM service_variants
+      WHERE id = $1 AND service_id = $2 AND is_active = true`,
+    [variantId, serviceId],
   );
   return result.rows[0] ? parseFloat(result.rows[0].price) : null;
 };
