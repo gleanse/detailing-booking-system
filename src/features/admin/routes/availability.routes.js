@@ -1,4 +1,5 @@
 const { sendServerError } = require('../../../shared/utils/http-error');
+const { toText, toInt, isDate } = require('../../../shared/utils/validate');
 const express = require('express');
 const router = express.Router();
 const pool = require('../../../config/database');
@@ -39,6 +40,13 @@ router.get('/closed-dates', async (req, res) => {
 // POST /api/admin/availability
 router.post('/availability', async (req, res) => {
   try {
+    if (req.body.capacity && toInt(req.body.capacity, 0, 50) === null) {
+      return res.status(400).json({ success: false, message: 'Capacity must be a whole number from 1 to 50' });
+    }
+    if (req.body.date && !isDate(req.body.date)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid date' });
+    }
+
     const { service_id, date, capacity, is_open, force } = req.body;
 
     if (!service_id || !date || !capacity) {
@@ -149,6 +157,13 @@ router.post('/availability', async (req, res) => {
 // PUT /api/admin/availability/:id
 router.put('/availability/:id', async (req, res) => {
   try {
+    if (req.body.capacity && toInt(req.body.capacity, 0, 50) === null) {
+      return res.status(400).json({ success: false, message: 'Capacity must be a whole number from 1 to 50' });
+    }
+    if (req.body.date && !isDate(req.body.date)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid date' });
+    }
+
     const { id } = req.params;
     const { capacity, is_open, date, force } = req.body;
 
@@ -305,6 +320,17 @@ router.delete('/availability/:id', async (req, res) => {
 // POST /api/admin/closed-dates
 router.post('/closed-dates', async (req, res) => {
   try {
+    const { type: kind, day_of_week: dow, date: day, reason: why } = req.body;
+    if (kind === 'recurring' && toInt(dow, 0, 6) === null) {
+      return res.status(400).json({ success: false, message: 'Invalid day of week' });
+    }
+    if (kind === 'specific' && !isDate(day)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid date' });
+    }
+    if (why && toText(why, 200, 0) === null) {
+      return res.status(400).json({ success: false, message: 'Reason must be 200 characters or less' });
+    }
+
     const { type, day_of_week, date, reason } = req.body;
 
     if (!type || !['recurring', 'specific'].includes(type)) {

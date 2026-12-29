@@ -1,4 +1,5 @@
 const { sendServerError } = require('../../../shared/utils/http-error');
+const { toText, toMoney, toInt } = require('../../../shared/utils/validate');
 const express = require('express');
 const router = express.Router();
 const path = require('path');
@@ -75,6 +76,20 @@ async function saveBase64Image(base64String, oldImageUrl) {
   }
 }
 
+// iisang check para sa service at variant: pangalan, presyo, at oras
+function checkItem({ name, price, duration_hours, description }) {
+  if (toText(name, 100) === null) return 'Name must be 1 to 100 characters';
+  if (toMoney(price) === null) return 'Price must be a number greater than 0';
+  const noDuration = duration_hours === undefined || duration_hours === null || duration_hours === '';
+  if (!noDuration && toInt(duration_hours, 1, 24) === null) {
+  return 'Duration must be a whole number from 1 to 24 hours';
+}
+  if (description && toText(description, 2000, 0) === null) {
+    return 'Description must be 2000 characters or less';
+  }
+  return null;
+}
+
 // GET /api/admin/services
 router.get('/services', async (req, res) => {
   try {
@@ -99,6 +114,9 @@ router.get('/services', async (req, res) => {
 // POST /api/admin/services
 router.post('/services', async (req, res) => {
   try {
+    const invalid = checkItem(req.body);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
+
     const { name, description, price, down_payment_amount, duration_hours, image_base64 } = req.body;
 
     if (!name || !price) {
@@ -151,6 +169,9 @@ router.post('/services', async (req, res) => {
 // PUT /api/admin/services/:id
 router.put('/services/:id', async (req, res) => {
   try {
+    const invalid = checkItem(req.body);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
+
     const { id } = req.params;
     const { name, description, price, down_payment_amount, duration_hours, image_base64, clear_image } = req.body;
 
@@ -252,6 +273,9 @@ router.get('/services/:id/variants', async (req, res) => {
 // POST /api/admin/services/:id/variants
 router.post('/services/:id/variants', async (req, res) => {
   try {
+    const invalid = checkItem(req.body);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
+
     const { id } = req.params;
     const { name, price, duration_hours, force } = req.body;
     if (!name || !price) {
@@ -300,6 +324,9 @@ router.post('/services/:id/variants', async (req, res) => {
 // PUT /api/admin/services/:serviceId/variants/:variantId
 router.put('/services/:serviceId/variants/:variantId', async (req, res) => {
   try {
+    const invalid = checkItem(req.body);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
+
     const { serviceId, variantId } = req.params;
     const { name, price, duration_hours, force } = req.body;
 

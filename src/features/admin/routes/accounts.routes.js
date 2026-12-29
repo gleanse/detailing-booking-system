@@ -1,5 +1,6 @@
 const redis = require('../../../config/redis');
 const { sendServerError } = require('../../../shared/utils/http-error');
+const { toText, isEmail } = require('../../../shared/utils/validate');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const router = express.Router();
@@ -26,14 +27,22 @@ router.post('/accounts', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid role' });
     }
 
-    if (password.length < 8) {
+    if (typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({
         success: false,
         message: 'Password must be at least 8 characters',
       });
     }
 
-    const normalizedEmail = email.toLowerCase();
+    const cleanName = toText(name, 255, 2);
+    if (cleanName === null) {
+      return res.status(400).json({ success: false, message: 'Name must be 2 to 255 characters' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (normalizedEmail.length > 255 || !isEmail(normalizedEmail)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address' });
+    }
 
     const existing = await pool.query('SELECT id FROM users WHERE email = $1', [
       normalizedEmail,
@@ -50,7 +59,7 @@ router.post('/accounts', async (req, res) => {
       `INSERT INTO users (name, email, password, role)
        VALUES ($1, $2, $3, $4)
        RETURNING id, name, email, role`,
-      [name, normalizedEmail, hashedPassword, role]
+      [cleanName, normalizedEmail, hashedPassword, role]
     );
 
     await logAudit(req, 'Created account', 'users', result.rows[0].id,
